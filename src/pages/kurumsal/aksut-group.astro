@@ -1,0 +1,125 @@
+---
+/**
+ * Aksüt Group. İçerik aksut.com ana sayfasındaki bilgilerle sınırlıdır:
+ * köklü bir aile şirketi; doğal kaynak suyu, gıda (kuru incir) ve tarım faaliyetleri.
+ * Grup ölçeğindeki etkinlikler `initiatives` koleksiyonunda owner: "group" olanlardır.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import InitiativeList from '@/components/corporate/InitiativeList.astro';
+
+const groupItems = (await getCollection('initiatives')).map((i) => i.data).filter((i) => i.owner === 'group');
+
+const areas = [
+  {
+    title: 'Doğal kaynak suyu',
+    text: 'AKDORUK markasıyla cam şişe, cam damacana, damacana ve bardak su.',
+    href: '/urunler',
+    linkLabel: 'AKDORUK ürünleri',
+  },
+  { title: 'Gıda', text: 'Aksüt İncir markasıyla kuru incir.' },
+  { title: 'Tarım', text: 'Tarım ürünleri.' },
+];
+---
+
+<BaseLayout
+  title="Aksüt Group"
+  description="AKDORUK, köklü bir aile şirketi olan Aksüt Group’un doğal kaynak suyu markasıdır."
+  headerTone="deep"
+>
+  <PageHero
+    title="Aksüt Group"
+    lead="AKDORUK, köklü bir aile şirketi olan Aksüt Group’un doğal kaynak suyu markasıdır."
+    crumbs={[{ label: 'Kurumsal', href: '/kurumsal' }]}
+  />
+
+  <section class="areas" aria-labelledby="areas-title">
+    <div class="container">
+      <h2 id="areas-title" class="areas__title">Faaliyet alanları</h2>
+      <ul class="areas__list">
+        {
+          areas.map((area) => (
+            <li class="areas__item">
+              <h3>{area.title}</h3>
+              <p>{area.text}</p>
+              {area.href && <a href={area.href}>{area.linkLabel}</a>}
+            </li>
+          ))
+        }
+      </ul>
+      <p class="areas__site">
+        Grubun tüm faaliyetleri için:
+        <a href="https://www.aksut.com/" rel="noopener" target="_blank">
+          aksut.com<span class="sr-only"> (yeni sekmede açılır)</span>
+        </a>
+      </p>
+    </div>
+  </section>
+
+  <section class="group" data-tone="deep" aria-label="Grup etkinlikleri">
+    <div class="container">
+      <InitiativeList id="group-items" title="Grup olarak" items={groupItems} level={2} hideOwner />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .areas {
+    padding-block: var(--space-3xl);
+  }
+
+  .areas__title,
+  .group :global(.initiatives__title) {
+    font-size: var(--step-4);
+    font-weight: var(--weight-light);
+  }
+
+  .areas__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-2xl);
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  .areas__item {
+    max-width: none;
+    display: grid;
+    gap: var(--space-2xs);
+    align-content: start;
+    padding-top: var(--space-m);
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .areas__item h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+  }
+
+  .areas__item p {
+    color: var(--color-text-muted);
+  }
+
+  .areas__item a {
+    justify-self: start;
+    padding-block: var(--space-2xs);
+  }
+
+  .areas__site {
+    margin-top: var(--space-2xl);
+    color: var(--color-text-muted);
+  }
+
+  .group {
+    background: var(--p-derin-koyu);
+    padding-block: var(--space-3xl);
+  }
+
+  @media (min-width: 48rem) {
+    .areas__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-l);
+    }
+  }
+</style>

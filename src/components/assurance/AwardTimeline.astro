@@ -1,0 +1,352 @@
+---
+/**
+ * Bölüm 6, birinci perde: ödül zaman çizgisi (2016 → 2025).
+ * Veriler `awards` koleksiyonundan gelir; yalnızca dolu alanlar gösterilir.
+ *
+ * Varsayılan (JS yok, mobil, reduced-motion): ödüller alt alta, hepsi görünür.
+ * Masaüstünde hareket serbestse sahne sabitlenir: kaydırdıkça sıradaki yıl öne gelir,
+ * üstteki yıl şeridi ilerlemeyi gösterir.
+ */
+import { getCollection } from 'astro:content';
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import AwardEmblem from '@/components/visuals/AwardEmblem.astro';
+
+const awards = (await getCollection('awards')).map((a) => a.data).sort((a, b) => a.year - b.year);
+const firstYear = awards[0]?.year;
+const lastYear = awards.at(-1)?.year;
+---
+
+<section class="awards" data-tone="deep" data-awards aria-labelledby="awards-title">
+  <div class="awards__stage">
+    <div class="container awards__inner">
+      <header class="awards__head">
+        <h2 id="awards-title">Dört kez, kör tadımda.</h2>
+        <p class="awards__lead">
+          Superior Taste Award, Brüksel merkezli International Taste Institute’un şef ve sommelier
+          jürisinin kör tadımla verdiği bir lezzet değerlendirmesidir.
+        </p>
+      </header>
+
+      <div class="awards__years" aria-hidden="true">
+        <span class="awards__track"><span class="awards__fill" data-awards-fill></span></span>
+        {awards.map((a) => <span class="awards__year numeric" data-awards-year>{a.year}</span>)}
+      </div>
+
+      <ol class="awards__list" aria-label={`Ödüller, ${firstYear}–${lastYear}`}>
+        {
+          awards.map((award) => (
+            <li class="awards__item" data-award>
+              <SceneVisual
+                src={award.image}
+                alt={award.image ? `${award.year} ${award.title}` : ''}
+                ratio="1 / 1"
+                class="awards__visual"
+              >
+                <AwardEmblem year={award.year} title={award.title} />
+              </SceneVisual>
+
+              <div class="awards__body">
+                <p class="awards__item-year numeric">{award.year}</p>
+                <h3 class="awards__title">{award.title}</h3>
+                <p class="awards__issuer">{award.issuer}</p>
+
+                {award.stars && (
+                  <p class="awards__stars">
+                    <span aria-hidden="true">{'★'.repeat(award.stars)}</span>
+                    <span class="sr-only">{award.stars} yıldız</span>
+                  </p>
+                )}
+
+                {(award.location || award.jury || award.criteria) && (
+                  <dl class="awards__facts">
+                    {award.location && (
+                      <div>
+                        <dt>Yer</dt>
+                        <dd>{award.location}</dd>
+                      </div>
+                    )}
+                    {award.jury && (
+                      <div>
+                        <dt>Jüri</dt>
+                        <dd>{award.jury}</dd>
+                      </div>
+                    )}
+                    {award.criteria && (
+                      <div>
+                        <dt>Değerlendirme</dt>
+                        <dd>{award.criteria}</dd>
+                      </div>
+                    )}
+                  </dl>
+                )}
+
+                {award.document && (
+                  <a
+                    class="awards__doc"
+                    href={award.document}
+                    data-doc-trigger
+                    data-doc-title={`${award.year} ${award.title}`}
+                  >
+                    Belgeyi görüntüle
+                  </a>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ ScrollTrigger, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-awards]');
+    if (!section) return;
+
+    const items = [...section.querySelectorAll<HTMLElement>('[data-award]')];
+    const years = [...section.querySelectorAll<HTMLElement>('[data-awards-year]')];
+    const fill = section.querySelector<HTMLElement>('[data-awards-fill]');
+    if (items.length === 0) return;
+
+    section.classList.add('is-pinned');
+    section.style.setProperty('--award-count', String(items.length));
+
+    let active = -1;
+    const setActive = (index: number) => {
+      if (index === active) return;
+      active = index;
+      items.forEach((item, i) => item.classList.toggle('is-active', i === index));
+      years.forEach((year, i) => {
+        year.classList.toggle('is-active', i === index);
+        year.classList.toggle('is-past', i < index);
+      });
+    };
+    setActive(0);
+
+    const trigger = ScrollTrigger.create({
+      trigger: section,
+      start: 'top top',
+      end: 'bottom bottom',
+      onUpdate: (self) => {
+        setActive(Math.min(items.length - 1, Math.floor(self.progress * items.length)));
+        fill?.style.setProperty('transform', `scaleX(${self.progress})`);
+      },
+    });
+    ScrollTrigger.refresh();
+
+    // Klavyeyle görünmeyen bir ödülün içine odak gelirse o ödül öne çıkar.
+    const onFocus = (event: FocusEvent) => {
+      const index = items.findIndex((item) => item.contains(event.target as Node));
+      if (index >= 0) setActive(index);
+    };
+    section.addEventListener('focusin', onFocus);
+
+    return () => {
+      trigger.kill();
+      section.removeEventListener('focusin', onFocus);
+      section.classList.remove('is-pinned');
+      items.forEach((item) => item.classList.remove('is-active'));
+      fill?.style.removeProperty('transform');
+    };
+  });
+</script>
+
+<style>
+  /* ── Varsayılan: alt alta, hepsi görünür ───────────────── */
+  .awards {
+    position: relative;
+    background:
+      radial-gradient(50% 45% at 30% 60%, #10394a 0%, transparent 70%),
+      var(--p-derin-koyu);
+    padding-block: var(--space-3xl);
+  }
+
+  .awards__head h2 {
+    font-size: var(--step-4);
+  }
+
+  .awards__lead {
+    margin-top: var(--space-s);
+    max-width: 52ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .awards__years {
+    display: none;
+  }
+
+  .awards__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-2xl);
+    display: grid;
+    gap: var(--space-2xl);
+  }
+
+  .awards__item {
+    max-width: none;
+    display: grid;
+    gap: var(--space-l);
+    align-items: center;
+  }
+
+  .awards :global(.awards__visual) {
+    width: min(100%, 15rem);
+    background: transparent;
+  }
+
+  .awards__item-year {
+    color: var(--color-text-muted);
+    font-size: var(--step-1);
+    font-weight: var(--weight-light);
+  }
+
+  .awards__title {
+    margin-top: var(--space-3xs);
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .awards__issuer {
+    margin-top: var(--space-2xs);
+    color: var(--color-text-muted);
+  }
+
+  .awards__stars {
+    margin-top: var(--space-xs);
+    color: var(--p-buz);
+    letter-spacing: 0.2em;
+  }
+
+  .awards__facts {
+    margin-top: var(--space-m);
+    display: grid;
+    gap: var(--space-xs);
+    border-top: var(--border-hairline);
+    padding-top: var(--space-m);
+  }
+
+  .awards__facts div {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: var(--space-s);
+  }
+
+  .awards__facts dt {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+    padding-top: 0.15em;
+  }
+
+  .awards__doc {
+    display: inline-block;
+    margin-top: var(--space-m);
+    padding-block: var(--space-2xs);
+  }
+
+  @media (min-width: 48rem) {
+    .awards__item {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: var(--space-xl);
+    }
+
+    .awards :global(.awards__visual) {
+      width: 100%;
+      max-width: 22rem;
+    }
+  }
+
+  /* ── Masaüstü, hareket serbest: sabitlenmiş zaman çizgisi ── */
+  .awards.is-pinned {
+    height: calc((var(--award-count, 4) * 90 + 40) * 1svh);
+    padding: 0;
+  }
+
+  .awards.is-pinned .awards__stage {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    height: calc(100svh - var(--header-height));
+    overflow: hidden;
+  }
+
+  .awards.is-pinned .awards__inner {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    height: 100%;
+    padding-block: clamp(var(--space-l), 6vh, var(--space-2xl)) var(--space-l);
+    /* Sağdaki rakım göstergesine yer bırakır. */
+    padding-inline-end: calc(var(--gutter) + 6rem);
+  }
+
+  .awards.is-pinned .awards__years {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: clamp(var(--space-m), 5vh, var(--space-xl));
+    padding-top: var(--space-s);
+  }
+
+  .awards__track {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .awards__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--p-buz);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .awards__year {
+    color: var(--color-text-muted);
+    font-size: var(--step-1);
+    font-weight: var(--weight-light);
+    transition: color var(--duration-base) var(--ease-out);
+  }
+
+  .awards__year.is-past {
+    color: var(--color-text);
+  }
+
+  .awards__year.is-active {
+    color: var(--color-heading);
+    font-weight: var(--weight-medium);
+  }
+
+  .awards.is-pinned .awards__list {
+    display: grid;
+    margin-top: 0;
+    align-items: center;
+  }
+
+  /* Ödüller üst üste durur; etkin olan görünür. */
+  .awards.is-pinned .awards__item {
+    grid-area: 1 / 1;
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity var(--duration-slow) var(--ease-out),
+      transform var(--duration-slow) var(--ease-out);
+  }
+
+  .awards.is-pinned .awards__item.is-active {
+    opacity: 1;
+    transform: none;
+  }
+
+  .awards.is-pinned :global(.awards__visual) {
+    max-width: min(22rem, 42vh);
+  }
+</style>

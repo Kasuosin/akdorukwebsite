@@ -1,0 +1,179 @@
+---
+/**
+ * Kodla üretilmiş cam şişe sahnesi: 750 ml ve 330 ml cam şişe, camdan geçen ışık,
+ * zeminde kırılan ışık ve yansıma.
+ *
+ * Animasyon kancaları (sahne bileşeni kullanır):
+ *  data-bottle="750|330"  şişe grubu (y, opaklık)
+ *  data-sweep             camın üzerinden geçen parlama (x)
+ *  data-caustic           zemindeki kırılmış ışık (opaklık)
+ *  data-shaft             yukarıdan inen ışık huzmesi (opaklık)
+ * JS yokken, mobilde ve reduced-motion'da sahne son hâliyle görünür.
+ */
+
+/** Yerel koordinatlar: taban ortası (0,0), yukarı negatif. 750 ml ölçeğinde. */
+const GLASS =
+  'M-84,0 Q-100,0 -100,-16 L-100,-400 C-100,-470 -26,-482 -26,-532 L-26,-584 L26,-584 L26,-532 C26,-482 100,-470 100,-400 L100,-16 Q100,0 84,0 Z';
+
+const bottles = [
+  { id: '330', x: 370, scale: 0.72 },
+  { id: '750', x: 620, scale: 1 },
+];
+const FLOOR = 900;
+---
+
+<svg
+  class="glass-bottles"
+  viewBox="0 0 1000 1000"
+  preserveAspectRatio="xMidYMax meet"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <clipPath id="bottle-clip" clipPathUnits="userSpaceOnUse">
+      <path d={GLASS}></path>
+    </clipPath>
+
+    <!-- Cam gövde: kenarlarda yoğun, ortada neredeyse saydam. -->
+    <linearGradient id="glass-body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0.42"></stop>
+      <stop offset="0.07" stop-color="#cfe2e4" stop-opacity="0.1"></stop>
+      <stop offset="0.5" stop-color="#cfe2e4" stop-opacity="0.03"></stop>
+      <stop offset="0.9" stop-color="#cfe2e4" stop-opacity="0.12"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0.5"></stop>
+    </linearGradient>
+
+    <linearGradient id="glass-water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0.16"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0.05"></stop>
+    </linearGradient>
+
+    <linearGradient id="glass-specular" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf9" stop-opacity="0"></stop>
+      <stop offset="0.25" stop-color="#f7faf9" stop-opacity="0.55"></stop>
+      <stop offset="0.8" stop-color="#f7faf9" stop-opacity="0.35"></stop>
+      <stop offset="1" stop-color="#f7faf9" stop-opacity="0"></stop>
+    </linearGradient>
+
+    <linearGradient id="glass-sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f7faf9" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#f7faf9" stop-opacity="0.5"></stop>
+      <stop offset="1" stop-color="#f7faf9" stop-opacity="0"></stop>
+    </linearGradient>
+
+    <radialGradient id="glass-caustic">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0.45"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0"></stop>
+    </radialGradient>
+
+    <!-- Işık huzmesi: kenarları yumuşak, aşağı doğru sönen. -->
+    <linearGradient id="shaft-across" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#cfe2e4" stop-opacity="0.16"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0"></stop>
+    </linearGradient>
+    <!-- Üstte de yumuşak başlar: görüntü kırpıldığında huzmede sert kenar oluşmaz. -->
+    <linearGradient id="shaft-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.12" stop-color="#fff" stop-opacity="0"></stop>
+      <stop offset="0.4" stop-color="#fff" stop-opacity="1"></stop>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+    </linearGradient>
+    <mask id="shaft-mask" maskContentUnits="objectBoundingBox">
+      <rect width="1" height="1" fill="url(#shaft-fade)"></rect>
+    </mask>
+
+    <linearGradient id="reflection-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.5"></stop>
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0"></stop>
+    </linearGradient>
+    <mask id="reflection-mask" maskContentUnits="objectBoundingBox">
+      <rect width="1" height="1" fill="url(#reflection-fade)"></rect>
+    </mask>
+  </defs>
+
+  <g data-shaft>
+    <rect
+      x="330"
+      y="-220"
+      width="300"
+      height="1180"
+      fill="url(#shaft-across)"
+      mask="url(#shaft-mask)"
+      transform="rotate(-24 480 380)"></rect>
+  </g>
+
+  <line x1="80" y1={FLOOR + 1} x2="920" y2={FLOOR + 1} class="glass-bottles__floor"></line>
+
+  {
+    bottles.map((b) => (
+      <g data-bottle={b.id}>
+        <g transform={`translate(${b.x} ${FLOOR}) scale(${b.scale})`}>
+          <g data-caustic>
+            <ellipse cx="70" cy="10" rx="190" ry="26" fill="url(#glass-caustic)" />
+            <path d="M-20,8 C20,-2 60,18 110,6 S190,10 220,4" class="glass-bottles__caustic-line" />
+            <path d="M0,18 C40,10 90,26 140,16" class="glass-bottles__caustic-line" />
+          </g>
+
+          <g transform="scale(1 -1)" mask="url(#reflection-mask)" opacity="0.5">
+            <path d={GLASS} fill="url(#glass-body)" />
+          </g>
+
+          <path d={GLASS} fill="url(#glass-body)" class="glass-bottles__outline" />
+
+          <g clip-path="url(#bottle-clip)">
+            <rect x="-110" y="-548" width="220" height="560" fill="url(#glass-water)" />
+            <path d="M-26,-548 Q0,-544 26,-548" class="glass-bottles__waterline" />
+            <rect x="-86" y="-392" width="10" height="370" rx="5" fill="url(#glass-specular)" />
+            <rect x="80" y="-380" width="4" height="340" rx="2" fill="url(#glass-specular)" opacity="0.6" />
+            <g data-sweep>
+              <rect x="-20" y="-600" width="34" height="620" fill="url(#glass-sweep)" transform="skewX(-8)" />
+            </g>
+          </g>
+
+          <rect x="-30" y="-640" width="60" height="58" rx="7" class="glass-bottles__cap" />
+          <rect x="-30" y="-598" width="60" height="4" class="glass-bottles__cap-ring" />
+        </g>
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  .glass-bottles__floor {
+    stroke: #cfe2e4;
+    stroke-opacity: 0.14;
+    stroke-width: 1;
+  }
+
+  .glass-bottles__outline {
+    stroke: #cfe2e4;
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+  }
+
+  .glass-bottles__waterline {
+    fill: none;
+    stroke: #f7faf9;
+    stroke-opacity: 0.5;
+    stroke-width: 1.5;
+  }
+
+  .glass-bottles__cap {
+    fill: #0e3440;
+    stroke: #cfe2e4;
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+  }
+
+  .glass-bottles__cap-ring {
+    fill: #cfe2e4;
+    fill-opacity: 0.35;
+  }
+
+  .glass-bottles__caustic-line {
+    fill: none;
+    stroke: #cfe2e4;
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+  }
+</style>

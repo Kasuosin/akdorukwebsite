@@ -1,0 +1,132 @@
+---
+/**
+ * İletişim. Bilgiler `lib/navigation.ts` içindeki `contact` kaydından gelir (alt bilgiyle aynı kaynak).
+ * Harita, üçüncü taraf bir yerleştirme yerine dışarıdan açılan bir bağlantıdır:
+ * sayfa açılırken dış servise istek gitmez.
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import { contact } from '@/lib/navigation';
+
+const mapHref = `https://www.openstreetmap.org/search?query=${encodeURIComponent(contact.address)}`;
+---
+
+<BaseLayout title="İletişim" description="AKDORUK müşteri hattı, e-posta ve adres bilgileri." headerTone="deep">
+  <PageHero
+    title="İletişim"
+    lead="Ürünlerimiz ve bayilerimiz hakkında bilgi almak için müşteri hattımızı arayabilir ya da bize yazabilirsiniz."
+  />
+
+  <section class="contact" aria-label="İletişim bilgileri">
+    <div class="container contact__inner">
+      <div class="contact__primary">
+        <p class="contact__label" id="contact-phone-label">Müşteri hattı</p>
+        <a class="contact__phone numeric" href={contact.phoneHref} aria-describedby="contact-phone-label">
+          {contact.phone}
+        </a>
+        <p class="contact__hint">Bayilerimiz hakkında bilgi için de müşteri hattımızı arayabilirsiniz.</p>
+      </div>
+
+      <dl class="contact__list">
+        <div>
+          <dt>E-posta</dt>
+          <dd><a href={`mailto:${contact.email}`}>{contact.email}</a></dd>
+        </div>
+        <div>
+          <dt>Adres</dt>
+          <dd>
+            <address>
+              {contact.company}<br />
+              {contact.address}
+            </address>
+            <a class="contact__map" href={mapHref} target="_blank" rel="noopener">
+              Haritada açın<span class="sr-only"> (yeni sekmede açılır)</span>
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact {
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  .contact__inner {
+    display: grid;
+    gap: var(--space-2xl);
+  }
+
+  .contact__label {
+    color: var(--color-text-muted);
+  }
+
+  .contact__phone {
+    display: inline-block;
+    margin-top: var(--space-3xs);
+    color: var(--color-heading);
+    font-size: clamp(2rem, 1.2rem + 3.6vw, 5rem);
+    font-weight: var(--weight-light);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+  }
+
+  .contact__phone:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .contact__hint {
+    margin-top: var(--space-m);
+    color: var(--color-text-muted);
+  }
+
+  .contact__list {
+    display: grid;
+    border-top: var(--border-hairline);
+  }
+
+  .contact__list > div {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-block: var(--space-m);
+    border-bottom: var(--border-hairline);
+  }
+
+  .contact__list dt {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  .contact__list dd {
+    font-size: var(--step-1);
+  }
+
+  .contact__list address {
+    font-style: normal;
+  }
+
+  .contact__map {
+    display: inline-block;
+    margin-top: var(--space-xs);
+    padding-block: var(--space-2xs);
+    font-size: var(--step-0);
+  }
+
+  @media (min-width: 64rem) {
+    .contact__inner {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      align-items: start;
+    }
+
+    .contact__list > div {
+      grid-template-columns: 7rem minmax(0, 1fr);
+      gap: var(--space-l);
+    }
+  }
+</style>

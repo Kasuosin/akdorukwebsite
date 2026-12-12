@@ -1,0 +1,66 @@
+---
+/**
+ * Belge küçük resmi yokken gösterilen kodla üretilmiş belge kâğıdı:
+ * katlanmış köşe, belgenin adı ve satır çizgileri. Belgeyi taklit etmez; yer tutar.
+ */
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const lines = [196, 214, 232, 250, 268, 286, 304];
+---
+
+<svg class="document-glyph" viewBox="0 0 300 400" aria-hidden="true" focusable="false">
+  <path d="M24,16 H236 L276,56 V384 H24 Z" class="document-glyph__paper"></path>
+  <path d="M236,16 V56 H276" class="document-glyph__fold"></path>
+  <text x="150" y="132" class="document-glyph__name">{name}</text>
+  <line x1="96" y1="156" x2="204" y2="156" class="document-glyph__rule"></line>
+  {lines.map((y, i) => <line x1="60" y1={y} x2={i % 3 === 2 ? 190 : 240} y2={y} class="document-glyph__line" />)}
+  <circle cx="226" cy="340" r="18" class="document-glyph__seal"></circle>
+</svg>
+
+<style>
+  .document-glyph__paper {
+    fill: #ffffff;
+    stroke: #0e3440;
+    stroke-opacity: 0.2;
+    stroke-width: 1.5;
+  }
+
+  .document-glyph__fold {
+    fill: #e4e6e3;
+    stroke: #0e3440;
+    stroke-opacity: 0.2;
+    stroke-width: 1.5;
+  }
+
+  .document-glyph__name {
+    fill: #0e3440;
+    font-family: var(--font-sans);
+    font-size: 26px;
+    font-weight: 520;
+    letter-spacing: -0.01em;
+    text-anchor: middle;
+  }
+
+  .document-glyph__rule {
+    stroke: #0e3440;
+    stroke-opacity: 0.35;
+    stroke-width: 1.5;
+  }
+
+  .document-glyph__line {
+    stroke: #0e3440;
+    stroke-opacity: 0.12;
+    stroke-width: 6;
+    stroke-linecap: round;
+  }
+
+  .document-glyph__seal {
+    fill: none;
+    stroke: #0e3440;
+    stroke-opacity: 0.25;
+    stroke-width: 1.5;
+  }
+</style>

@@ -1,0 +1,271 @@
+---
+/**
+ * Bölüm 3: Üretim.
+ * Tesisteki dört adım, numaralı bir süreç hattı olarak. Sabitlenmez.
+ * Rakım 400'den 100'e iner.
+ *
+ * Varsayılan (JS yok, mobil, reduced-motion): hat dolu, düğümler yanık, çizimler tamamlanmış.
+ * Masaüstünde hareket serbestse: hat kaydırmayla dolar, ulaşılan adımın düğümü yanar,
+ * her adımın teknik çizimi kendi kendini çizer.
+ *
+ * Görseller: her adım için `images` ile gerçek bir fotoğraf verilebilir; verilmeyen adım
+ * kodla üretilmiş çizimi gösterir.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import ProcessDrawing, { type ProcessKind } from '@/components/visuals/ProcessDrawing.astro';
+
+interface StepImage {
+  src: string;
+  alt: string;
+}
+
+interface Props {
+  images?: Partial<Record<ProcessKind, StepImage>>;
+}
+
+const { images = {} } = Astro.props;
+
+const steps: { id: ProcessKind; title: string; text: string }[] = [
+  { id: 'filtrasyon', title: 'Filtrasyon', text: 'Kaynaktan gelen su, filtrasyondan geçirilir.' },
+  { id: 'ozonlama', title: 'Ozonlama', text: 'Su, ozonlama ile işlenir.' },
+  {
+    id: 'dolum',
+    title: 'HEPA filtreli dolum',
+    text: 'Dolum, HEPA filtreli ortamda ve yüksek kapasiteli hatlarda yapılır.',
+  },
+  { id: 'paketleme', title: 'Robotik paketleme', text: 'Ürünler, tam otomatik robotlarla paketlenir.' },
+];
+---
+
+<section class="production" data-tone="deep" data-altitude="400" data-production aria-labelledby="production-title">
+  <div class="container">
+    <header class="production__head">
+      <h2 id="production-title">Tesiste.</h2>
+      <p class="text-lead">Süreç boyunca sıcaklık ve iletkenlik kontrol altında tutulur.</p>
+    </header>
+
+    <div class="production__line">
+      <div class="production__track" aria-hidden="true">
+        <span class="production__fill" data-production-fill></span>
+      </div>
+
+      <ol class="production__steps">
+        {
+          steps.map((step, i) => (
+            <li class="production__step" data-production-step>
+              <span class="production__node" aria-hidden="true" />
+              <div class="production__text">
+                <span class="production__number numeric" aria-hidden="true">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3>{step.title}</h3>
+                <p>{step.text}</p>
+              </div>
+              <SceneVisual
+                src={images[step.id]?.src}
+                alt={images[step.id]?.alt}
+                ratio="4 / 3"
+                class="production__visual"
+              >
+                <ProcessDrawing kind={step.id} />
+              </SceneVisual>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+  <span class="production__end" data-altitude="100" aria-hidden="true"></span>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, ScrollTrigger, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-production]');
+    if (!section) return;
+
+    section.classList.add('is-animated');
+    const triggers: ({ kill(): void } | undefined)[] = [];
+
+    // Su, süreç hattı boyunca akar.
+    const fill = gsap.fromTo(
+      section.querySelector('[data-production-fill]'),
+      { scaleY: 0 },
+      {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section.querySelector('.production__steps'),
+          start: 'top 60%',
+          end: 'bottom 60%',
+          scrub: 0.6,
+        },
+      },
+    );
+    triggers.push(fill.scrollTrigger);
+
+    section.querySelectorAll<HTMLElement>('[data-production-step]').forEach((step) => {
+      // Hat bu adıma ulaşınca düğüm yanar ve yanık kalır; geri kaydırınca söner.
+      triggers.push(
+        ScrollTrigger.create({
+          trigger: step,
+          start: 'top 60%',
+          onEnter: () => step.classList.add('is-reached'),
+          onLeaveBack: () => step.classList.remove('is-reached'),
+        }),
+      );
+
+      // Teknik çizim kendini çizer; etiketler en sonda belirir.
+      const draw = gsap.timeline({
+        scrollTrigger: { trigger: step, start: 'top 85%', end: 'top 35%', scrub: 0.6 },
+      });
+      draw.fromTo(
+        step.querySelectorAll('[data-ink]'),
+        { strokeDasharray: 1, strokeDashoffset: 1 },
+        // pathLength="1": değerler 0–1 arası; GSAP'in piksel yuvarlaması kapatılır.
+        { strokeDashoffset: 0, autoRound: false, ease: 'none', stagger: 0.04, duration: 0.5 },
+      );
+      draw.fromTo(step.querySelectorAll('[data-ink-label]'), { opacity: 0 }, { opacity: 1, duration: 0.3 });
+      triggers.push(draw.scrollTrigger);
+    });
+
+    return () => {
+      triggers.forEach((t) => t?.kill());
+      section.querySelectorAll('.is-reached').forEach((el) => el.classList.remove('is-reached'));
+      section.classList.remove('is-animated');
+    };
+  });
+</script>
+
+<style>
+  .production {
+    position: relative;
+    /* Yolculuk sahnesinin en derin tonuyla kesintisiz devam eder. */
+    background: var(--p-derin-koyu);
+    padding-block: var(--space-3xl);
+  }
+
+  .production__head h2 {
+    font-size: var(--step-4);
+  }
+
+  .production__head .text-lead {
+    margin-top: var(--space-s);
+    color: var(--color-text-muted);
+  }
+
+  /* ── Süreç hattı ───────────────────────────────────────── */
+  .production__line {
+    --node: 0.75rem;
+    --rail: 2.5rem;
+    position: relative;
+    margin-top: var(--space-2xl);
+  }
+
+  .production__track {
+    position: absolute;
+    inset-block: 0.6rem 0;
+    inset-inline-start: calc(var(--node) / 2 - 0.5px);
+    width: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .production__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--p-buz);
+    transform-origin: top;
+  }
+
+  .production__steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2xl);
+  }
+
+  .production__step {
+    position: relative;
+    /* typography.css'teki satır uzunluğu sınırı liste öğesine değil, metne uygulanır. */
+    max-width: none;
+    display: grid;
+    gap: var(--space-l);
+    padding-inline-start: var(--rail);
+  }
+
+  .production__node {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.6rem;
+    width: var(--node);
+    height: var(--node);
+    border: 1px solid var(--p-buz);
+    border-radius: var(--radius-round);
+    background: var(--p-buz);
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-out);
+  }
+
+  .production__number {
+    display: block;
+    font-size: var(--step-1);
+    font-weight: var(--weight-light);
+    color: var(--color-text-muted);
+  }
+
+  .production__text h3 {
+    margin-top: var(--space-2xs);
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .production__text p {
+    margin-top: var(--space-s);
+    max-width: 30ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .production :global(.production__visual) {
+    background: #0b2a33;
+    border: var(--border-hairline);
+  }
+
+  @media (min-width: 64rem) {
+    /* Sağ kenardaki rakım göstergesine yer bırakır. */
+    .production__line {
+      padding-inline-end: 6rem;
+    }
+
+    .production__step {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: start;
+      gap: var(--space-xl);
+    }
+  }
+
+  /* ── Masaüstü animasyonu: düğümler hat ulaşınca yanar ─── */
+  .production.is-animated .production__fill {
+    transform: scaleY(0);
+  }
+
+  .production.is-animated .production__node {
+    background: var(--p-derin-koyu);
+  }
+
+  .production.is-animated .is-reached .production__node {
+    background: var(--p-buz);
+    box-shadow: 0 0 0 6px color-mix(in oklab, var(--p-buz) 18%, transparent);
+  }
+
+  .production__end {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+  }
+</style>

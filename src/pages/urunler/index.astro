@@ -1,0 +1,16 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import ProductFamily from '@/components/story/ProductFamily.astro';
+import ClosingSection from '@/components/story/ClosingSection.astro';
+---
+
+<BaseLayout
+  title="Ürünler"
+  description="AKDORUK cam şişe, cam damacana, 19 litrelik damacana ve bardak su."
+  headerTone="deep"
+>
+  <PageHero title="Ürünler" lead="Nazilli’nin 1600 metre rakımlı yaylalarından gelen AKDORUK, dört biçimde." />
+  <ProductFamily />
+  <ClosingSection />
+</BaseLayout>

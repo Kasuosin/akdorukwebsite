@@ -1,0 +1,210 @@
+---
+/**
+ * Bölüm 1: Kaynak.
+ * Nazilli'nin 1600 m rakımlı yaylaları, doğal akış ve yerleşimden uzaklık.
+ *
+ * Varsayılan düzen (JS yok, mobil, reduced-motion): başlık, manzara ve üç bilgi alt alta, durağan.
+ * Masaüstünde hareket serbestse sahne sabitlenir (CSS sticky): katmanlar parallax ile ayrışır,
+ * dere kaynaktan aşağı çizilir, üç bilgi sırayla belirir. Rakım 1600'den 1200'e iner.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import PlateauLayers from '@/components/visuals/PlateauLayers.astro';
+
+interface Props {
+  /** Gerçek bir yayla görseli geldiğinde kodla üretilen manzaranın yerini alır. */
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+const { imageSrc, imageAlt } = Astro.props;
+
+const facts = [
+  { title: '1600 metre', text: 'Kaynak, Nazilli’nin 1600 metre rakımlı yaylalarındadır.' },
+  { title: 'Doğal akış', text: 'Su, kaynaktan kendi doğal akışıyla gelir.' },
+  { title: 'Yerleşimden uzak', text: 'Kaynak, yerleşim alanlarından ve sanayiden uzakta yer alır.' },
+];
+---
+
+<section class="source" data-altitude="1600" data-source aria-labelledby="source-title">
+  <div class="source__stage">
+    <SceneVisual src={imageSrc} alt={imageAlt} ratio="4 / 3" class="source__visual">
+      <PlateauLayers />
+    </SceneVisual>
+
+    <div class="container source__content">
+      <h2 id="source-title" class="source__title">Nazilli’nin yaylalarında, 1600 metrede.</h2>
+      <ul class="source__facts">
+        {
+          facts.map((fact) => (
+            <li class="source__fact" data-source-fact>
+              <h3>{fact.title}</h3>
+              <p>{fact.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+  <span class="source__end" data-altitude="1200" aria-hidden="true"></span>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, ScrollTrigger, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-source]');
+    if (!section) return;
+
+    section.classList.add('is-pinned');
+    ScrollTrigger.refresh();
+
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: section, start: 'top top', end: 'bottom bottom', scrub: 1 },
+    });
+
+    // Katmanlar derinliklerine göre farklı hızda ayrışır; yakın olan daha çok hareket eder.
+    section.querySelectorAll<SVGGElement>('[data-depth]').forEach((layer) => {
+      const depth = Number(layer.dataset.depth) || 0;
+      tl.fromTo(layer, { y: 30 * depth }, { y: -70 * depth, duration: 1 }, 0);
+    });
+    section.querySelectorAll<SVGGElement>('[data-mist]').forEach((mist, i) => {
+      tl.fromTo(mist, { x: -30 - i * 20 }, { x: 40 + i * 20, duration: 1 }, 0);
+    });
+
+    // Dere kaynaktan aşağı akar.
+    tl.fromTo(
+      section.querySelectorAll('.plateau__stream path'),
+      { strokeDasharray: 1, strokeDashoffset: 1 },
+      // pathLength="1": değerler 0–1 arası; GSAP'in piksel yuvarlaması kapatılır.
+      { strokeDashoffset: 0, duration: 0.7, autoRound: false },
+      0.1,
+    );
+
+    // Bilgiler sırayla belirir ve yerinde kalır.
+    section.querySelectorAll('[data-source-fact]').forEach((fact, i) => {
+      tl.fromTo(fact, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.12 }, 0.12 + i * 0.22);
+    });
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      section.classList.remove('is-pinned');
+    };
+  });
+</script>
+
+<style>
+  /* ── Varsayılan: durağan, alt alta ─────────────────────── */
+  .source {
+    position: relative;
+    padding-block: var(--space-2xl);
+  }
+
+  .source__stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xl);
+  }
+
+  .source__content {
+    display: contents;
+  }
+
+  .source__title {
+    order: 1;
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+    font-size: var(--step-4);
+  }
+
+  .source :global(.source__visual) {
+    order: 2;
+  }
+
+  /* Geniş ekranda durağan görsel daha yatay: boş gökyüzü kırpılır, sırtlar öne çıkar. */
+  @media (min-width: 64rem) {
+    .source :global(.source__visual) {
+      aspect-ratio: 21 / 8;
+    }
+  }
+
+  .source__facts {
+    order: 3;
+    list-style: none;
+    display: grid;
+    gap: var(--space-l);
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding: 0 var(--gutter);
+  }
+
+  .source__fact h3 {
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+  }
+
+  .source__fact p {
+    margin-top: var(--space-2xs);
+    max-width: 32ch;
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .source__facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* Rakım işareti: sabitlenmiş sahnede pin bittiğinde 1200'e ulaşılır. */
+  .source__end {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+  }
+
+  /* ── Masaüstü, hareket serbest: sabitlenmiş sahne ──────── */
+  .source.is-pinned {
+    height: 320svh;
+    padding: 0;
+  }
+
+  .source.is-pinned .source__stage {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    display: block;
+    height: calc(100svh - var(--header-height));
+    overflow: hidden;
+  }
+
+  .source.is-pinned :global(.source__visual) {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  .source.is-pinned .source__content {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-l);
+    padding-block-start: clamp(var(--space-l), 7vh, var(--space-2xl));
+  }
+
+  .source.is-pinned .source__title,
+  .source.is-pinned .source__facts {
+    margin: 0;
+    padding-inline: 0;
+  }
+
+  .source.is-pinned .source__facts {
+    max-width: 62rem;
+  }
+
+  .source.is-pinned .source__end {
+    inset-block-end: calc(100svh - var(--header-height));
+  }
+</style>

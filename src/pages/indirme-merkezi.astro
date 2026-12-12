@@ -1,0 +1,149 @@
+---
+/**
+ * İndirme Merkezi: `certificates` koleksiyonunda dosyası olan belgeler.
+ * Her belge görüntüleyicide açılabilir ya da indirilebilir. Dosyası eklenen belge
+ * kendiliğinden listeye girer.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import DocumentViewer from '@/components/ui/DocumentViewer.astro';
+import { documentKind, formatDate } from '@/lib/format';
+
+const documents = (await getCollection('certificates'))
+  .map((c) => c.data)
+  .filter((c): c is typeof c & { document: string } => Boolean(c.document))
+  .sort((a, b) => a.order - b.order);
+
+const fileLabel = (path: string) => (documentKind(path) === 'pdf' ? 'PDF' : 'Görsel');
+const fileName = (name: string, path: string) =>
+  `AKDORUK-${name.toLocaleLowerCase('tr-TR').replace(/\s+/g, '-')}.${path.split('.').pop()}`;
+---
+
+<BaseLayout
+  title="İndirme Merkezi"
+  description="AKDORUK kalite ve gıda güvenliği belgeleri, yasal belgeler."
+  headerTone="deep"
+>
+  <PageHero title="İndirme Merkezi" lead="Kalite, gıda güvenliği ve yasal belgelerimiz." />
+
+  <section class="downloads" aria-labelledby="downloads-title">
+    <div class="container">
+      <h2 id="downloads-title" class="sr-only">Belgeler</h2>
+      <ul class="downloads__list">
+        {
+          documents.map((doc) => (
+            <li class="downloads__item">
+              {doc.thumbnail && (
+                <img class="downloads__thumb" src={doc.thumbnail} alt="" loading="lazy" width="480" height="640" />
+              )}
+              <div class="downloads__body">
+                <h3 class="downloads__name">{doc.name}</h3>
+                {doc.fullName && <p class="downloads__full">{doc.fullName}</p>}
+                <p class="downloads__meta">
+                  {doc.issuer && <span>{doc.issuer}</span>}
+                  {doc.issuedAt && <time datetime={doc.issuedAt}>{formatDate(doc.issuedAt)}</time>}
+                </p>
+              </div>
+              <div class="downloads__actions">
+                <a href={doc.document} data-doc-trigger data-doc-title={doc.name}>
+                  Görüntüle<span class="sr-only">: {doc.name}</span>
+                </a>
+                <a href={doc.document} download={fileName(doc.name, doc.document)}>
+                  İndir<span class="sr-only">: {doc.name}</span> <span class="downloads__type">{fileLabel(doc.document)}</span>
+                </a>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="downloads__more">
+        Belgelerin açıklamaları ve diğer standartlar için <a href="/guvence">Güvence</a> sayfasına bakabilirsiniz.
+      </p>
+    </div>
+  </section>
+
+  <DocumentViewer />
+</BaseLayout>
+
+<style>
+  .downloads {
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  .downloads__list {
+    list-style: none;
+    padding: 0;
+    border-top: var(--border-hairline);
+  }
+
+  .downloads__item {
+    max-width: none;
+    display: grid;
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: var(--space-s) var(--space-m);
+    align-items: center;
+    padding-block: var(--space-m);
+    border-bottom: var(--border-hairline);
+  }
+
+  .downloads__thumb {
+    width: 4.5rem;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: top;
+    background: white;
+    box-shadow: 0 1px 6px rgb(21 36 43 / 0.12);
+  }
+
+  .downloads__name {
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0;
+  }
+
+  .downloads__full,
+  .downloads__meta {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  .downloads__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-s);
+    margin-top: var(--space-3xs);
+  }
+
+  .downloads__actions {
+    grid-column: 2;
+    display: flex;
+    gap: var(--space-l);
+  }
+
+  .downloads__actions a {
+    padding-block: var(--space-2xs);
+    font-weight: var(--weight-medium);
+  }
+
+  .downloads__type {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+    font-weight: var(--weight-regular);
+  }
+
+  .downloads__more {
+    margin-top: var(--space-xl);
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .downloads__item {
+      grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+    }
+
+    .downloads__actions {
+      grid-column: 3;
+    }
+  }
+</style>

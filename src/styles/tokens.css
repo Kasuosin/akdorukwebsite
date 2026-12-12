@@ -1,0 +1,145 @@
+/*
+ * AKDORUK tasarım token'ları
+ * Katmanlar: ilkel değerler (--p-*) → anlamsal değerler → bileşenler.
+ * Bileşenler yalnızca anlamsal token'ları kullanır; ham hex değeri yazmaz.
+ */
+
+:root {
+  /* ── İlkel renkler ─────────────────────────────────────────── */
+  --p-kayac: #e4e6e3;        /* kireçtaşı: ana zemin */
+  --p-kayac-derin: #d3d7d4;  /* zeminde ikinci yüzey */
+  --p-derin: #0e3440;        /* derin kaynak suyu */
+  --p-derin-koyu: #082129;   /* en derin sahne tonu */
+  --p-buz: #cfe2e4;          /* cam ve buz yansıması */
+  --p-yayla: #3d5646;        /* yayla, çam, doğa */
+  --p-murekkep: #15242b;     /* gövde metni */
+  --p-sis: #4a5a60;          /* açık zeminde ikincil metin */
+  --p-isik: #f7faf9;         /* koyu zeminde metin, en açık yüzey */
+  --p-isik-sis: #a9bcc0;     /* koyu zeminde ikincil metin */
+
+  /* ── Anlamsal renkler: açık (varsayılan) ton ───────────────── */
+  --color-bg: var(--p-kayac);
+  --color-surface: var(--p-isik);
+  --color-surface-sunken: var(--p-kayac-derin);
+  --color-text: var(--p-murekkep);
+  --color-text-muted: var(--p-sis);
+  --color-heading: var(--p-derin);
+  --color-line: color-mix(in oklab, var(--p-murekkep) 16%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--p-murekkep) 40%, transparent);
+  --color-link: var(--p-derin);
+  --color-focus: var(--p-derin);
+  --color-selection: var(--p-buz);
+
+  /* ── Tipografi ─────────────────────────────────────────────── */
+  --font-sans: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, -apple-system,
+    'Segoe UI', sans-serif;
+
+  /* Akışkan ölçek: 360px → 1440px arası. Oran ≈ 1.25 (büyük üçlü), ekranlar büyüdükçe açılır. */
+  --step--1: clamp(0.875rem, 0.85rem + 0.11vw, 0.95rem);
+  --step-0: clamp(1.0625rem, 1.03rem + 0.17vw, 1.1875rem);
+  --step-1: clamp(1.25rem, 1.18rem + 0.33vw, 1.5rem);
+  --step-2: clamp(1.5rem, 1.37rem + 0.56vw, 1.9rem);
+  --step-3: clamp(1.85rem, 1.6rem + 1.1vw, 2.6rem);
+  --step-4: clamp(2.3rem, 1.85rem + 2vw, 3.7rem);
+  --step-5: clamp(2.9rem, 2.1rem + 3.6vw, 5.4rem);
+  --step-hero: clamp(4.5rem, 2.6rem + 9vw, 11rem);
+
+  --weight-light: 340;
+  --weight-regular: 420;
+  --weight-medium: 520;
+  --weight-bold: 680;
+
+  --leading-tight: 1.02;
+  --leading-snug: 1.18;
+  --leading-body: 1.6;
+
+  --tracking-display: -0.035em;
+  --tracking-heading: -0.02em;
+  --tracking-body: 0;
+  --tracking-small: 0.01em;
+
+  --measure: 68ch;
+  --measure-narrow: 44ch;
+
+  /* ── Boşluk: ferah ölçek ───────────────────────────────────── */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-s: 1rem;
+  --space-m: 1.5rem;
+  --space-l: 2.5rem;
+  --space-xl: clamp(3rem, 2.4rem + 2.7vw, 5rem);
+  --space-2xl: clamp(4.5rem, 3.4rem + 5vw, 8rem);
+  --space-3xl: clamp(6rem, 4rem + 9vw, 13rem);
+
+  /* ── Yerleşim ──────────────────────────────────────────────── */
+  --container-max: 90rem;
+  --gutter: clamp(1.25rem, 0.6rem + 3vw, 3.5rem);
+  --header-height: 4.5rem;
+
+  /* ── Biçim ─────────────────────────────────────────────────── */
+  --radius-s: 2px;   /* odak halkası, küçük kontroller */
+  --radius-m: 6px;   /* düğmeler, görüntüleyici */
+  --radius-round: 999px;
+  --border-hairline: 1px solid var(--color-line);
+
+  /* ── Hareket ───────────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);       /* girişler: hızlı başlar, suda yavaşlar */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);    /* sahne geçişleri */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);          /* çıkışlar girişten hızlı */
+  --duration-instant: 120ms;
+  --duration-fast: 200ms;
+  --duration-base: 320ms;
+  --duration-slow: 600ms;
+  --duration-scene: 1200ms;
+
+  /* ── Katmanlar ─────────────────────────────────────────────── */
+  --z-scene: 0;
+  --z-content: 10;
+  --z-altimeter: 40;
+  --z-header: 50;
+  --z-dialog: 100;
+}
+
+/*
+ * Koyu sahneler: bir bölüme data-tone="deep" verildiğinde
+ * aynı anlamsal token'lar derin su tonlarına döner.
+ */
+[data-tone='deep'] {
+  --color-bg: var(--p-derin);
+  --color-surface: var(--p-derin-koyu);
+  --color-surface-sunken: var(--p-derin-koyu);
+  --color-text: var(--p-isik);
+  --color-text-muted: var(--p-isik-sis);
+  --color-heading: var(--p-isik);
+  --color-line: color-mix(in oklab, var(--p-isik) 18%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--p-isik) 45%, transparent);
+  --color-link: var(--p-buz);
+  --color-focus: var(--p-buz);
+  --color-selection: color-mix(in oklab, var(--p-buz) 40%, transparent);
+}
+
+/* Doğa ve sürdürülebilirlik bölümleri. */
+[data-tone='yayla'] {
+  --color-bg: var(--p-yayla);
+  --color-surface: color-mix(in oklab, var(--p-yayla) 80%, black);
+  --color-surface-sunken: color-mix(in oklab, var(--p-yayla) 80%, black);
+  --color-text: var(--p-isik);
+  --color-text-muted: #c4d0c7;
+  --color-heading: var(--p-isik);
+  --color-line: color-mix(in oklab, var(--p-isik) 20%, transparent);
+  --color-line-strong: color-mix(in oklab, var(--p-isik) 45%, transparent);
+  --color-link: var(--p-isik);
+  --color-focus: var(--p-isik);
+  --color-selection: color-mix(in oklab, var(--p-isik) 30%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --duration-scene: 0ms;
+  }
+}

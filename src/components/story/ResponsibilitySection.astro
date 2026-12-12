@@ -1,0 +1,224 @@
+---
+/**
+ * Bölüm 7: Sorumluluk. Yayla tonunda.
+ *
+ * Birinci kısım: fabrikadaki çevre uygulamaları (Sıfır Atık, ısı geri kazanımı, atık ayrıştırma).
+ *   Sıfır Atık kartı, belge bilgisini `certificates` koleksiyonundaki "sifir-atik" kaydından alır;
+ *   belge dosyası eklendiğinde "Belgeyi görüntüle" kendiliğinden görünür.
+ * İkinci kısım: `initiatives` koleksiyonunda theme: "sorumluluk" olan kayıtlar (Nysa, TEV ...),
+ *   tarihe göre sıralı. Aksüt Group'a ait kayıtlar etiketle ayrılır.
+ *
+ * Görsel: geniş yayla ormanı şeridi; `imageSrc` ile gerçek fotoğrafla değiştirilebilir.
+ * Masaüstünde hareket serbestse katmanlar hafif parallax ile ayrışır; başka animasyon yoktur.
+ */
+import { getCollection, getEntry } from 'astro:content';
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import ForestLayers from '@/components/visuals/ForestLayers.astro';
+import InitiativeList from '@/components/corporate/InitiativeList.astro';
+
+interface Props {
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+const { imageSrc, imageAlt } = Astro.props;
+
+const zeroWaste = await getEntry('certificates', 'sifir-atik');
+
+const practices = [
+  {
+    id: 'sifir-atik',
+    icon: 'cycle',
+    title: 'Sıfır Atık',
+    text: 'Fabrikada Sıfır Atık Yönetim Sistemi kuruldu ve Sıfır Atık Belgesi alındı.',
+    issuer: zeroWaste?.data.issuer,
+    document: zeroWaste?.data.document,
+  },
+  {
+    id: 'isi',
+    icon: 'heat',
+    title: 'Isı geri kazanımı',
+    text: 'Fabrikada ısı eşanjörüyle ısı geri kazanımı yapılır.',
+  },
+  {
+    id: 'ayristirma',
+    icon: 'sort',
+    title: 'Atık ayrıştırma',
+    text: 'Atıklar, geri dönüşüm için ayrıştırılır.',
+  },
+] as const;
+
+
+const initiatives = (await getCollection('initiatives'))
+  .map((i) => i.data)
+  .filter((i) => i.theme === 'sorumluluk');
+---
+
+<section class="care" data-tone="yayla" data-care aria-labelledby="care-title">
+  <div class="container care__inner">
+    <header class="care__head">
+      <h2 id="care-title">Doğadan aldığımızı korumak.</h2>
+      <p class="care__lead">Fabrikada atıklar ayrıştırılır, ısı geri kazanılır.</p>
+    </header>
+  </div>
+
+  <SceneVisual src={imageSrc} alt={imageAlt} ratio="16 / 5" class="care__visual">
+    <ForestLayers />
+  </SceneVisual>
+
+  <div class="container care__inner">
+    <ul class="care__practices">
+      {
+        practices.map((p) => (
+          <li class="care__practice">
+            <svg class="care__icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+              {p.icon === 'cycle' && (
+                <>
+                  <path d="M38 20a14 14 0 0 0-26-4" />
+                  <path d="M12 9v7h7" />
+                  <path d="M10 28a14 14 0 0 0 26 4" />
+                  <path d="M36 39v-7h-7" />
+                </>
+              )}
+              {p.icon === 'heat' && (
+                <>
+                  <path d="M6 17h30m0 0-5-5m5 5-5 5" />
+                  <path d="M42 31H12m0 0 5-5m-5 5 5 5" />
+                  <path d="M6 24c4-3 8 3 12 0s8 3 12 0 8 3 12 0" opacity="0.5" />
+                </>
+              )}
+              {p.icon === 'sort' && (
+                <>
+                  <path d="M8 18h10l-1.5 20h-7z" />
+                  <path d="M19 18h10l-1.5 20h-7z" />
+                  <path d="M30 18h10l-1.5 20h-7z" />
+                  <path d="M10 13h6M21 13h6M32 13h6" />
+                </>
+              )}
+            </svg>
+            <h3>{p.title}</h3>
+            <p>{p.text}</p>
+            {'issuer' in p && p.issuer && <p class="care__note">{p.issuer}</p>}
+            {'document' in p && p.document && (
+              <a class="care__doc" href={p.document} data-doc-trigger data-doc-title="Sıfır Atık Belgesi">
+                Belgeyi görüntüle<span class="sr-only">: Sıfır Atık Belgesi</span>
+              </a>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+
+    <div class="care__community">
+      <InitiativeList id="care-community" title="Bölgemiz için" items={initiatives} />
+    </div>
+  </div>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-care]');
+    if (!section?.querySelector('.forest')) return;
+
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: section.querySelector('.care__visual'), start: 'top bottom', end: 'bottom top', scrub: 1 },
+    });
+    section.querySelectorAll<SVGGElement>('.forest [data-depth]').forEach((layer) => {
+      const depth = Number(layer.dataset.depth) || 0;
+      tl.fromTo(layer, { y: 24 * depth }, { y: -36 * depth, duration: 1 }, 0);
+    });
+
+    return () => tl.scrollTrigger?.kill();
+  });
+</script>
+
+<style>
+  .care {
+    padding-block: var(--space-3xl);
+  }
+
+  .care__head h2 {
+    font-size: var(--step-4);
+  }
+
+  .care__lead {
+    margin-top: var(--space-s);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .care :global(.care__visual) {
+    margin-block: var(--space-2xl);
+    background: var(--p-yayla);
+    /* Görsel (kodla üretilmiş ya da fotoğraf) üstte ve altta yayla zeminine erir. */
+    mask-image: linear-gradient(to bottom, transparent 0%, black 22%, black 82%, transparent 100%);
+  }
+
+  /* ── Çevre uygulamaları ────────────────────────────────── */
+  .care__practices {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  .care__practice {
+    max-width: none;
+  }
+
+  .care__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: var(--space-s);
+    fill: none;
+    stroke: var(--p-isik);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .care__practice h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+  }
+
+  .care__practice p {
+    margin-top: var(--space-2xs);
+    max-width: 34ch;
+    color: var(--color-text-muted);
+  }
+
+  .care__practice .care__note {
+    font-size: var(--step--1);
+  }
+
+  .care__doc {
+    display: inline-block;
+    margin-top: var(--space-xs);
+    padding-block: var(--space-2xs);
+    font-weight: var(--weight-medium);
+  }
+
+  /* ── Bölge için: tarih sırasıyla ───────────────────────── */
+  .care__community {
+    margin-top: var(--space-3xl);
+  }
+
+  @media (min-width: 48rem) {
+    .care__practices {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .care__inner {
+      /* Sağdaki rakım göstergesine yer bırakır. */
+      padding-inline-end: calc(var(--gutter) + 6rem);
+    }
+  }
+</style>

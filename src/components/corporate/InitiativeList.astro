@@ -1,0 +1,162 @@
+---
+/**
+ * Kurumsal etkinlik listesi (sponsorluk, proje, plaket, fuar, iş birliği).
+ * `initiatives` koleksiyonundan süzülmüş kayıtları tarih sırasıyla gösterir.
+ * Aksüt Group'a ait kayıtlar etiketle ayrılır. Tonu bulunduğu bölümden alır.
+ *
+ * Masaüstü: tek sıra (kayıt sayısı kadar sütun, en fazla 4; fazlası alt satıra iner).
+ * Mobil ve tablet: yatay, yakalamalı, klavyeyle kaydırılabilir sıra.
+ */
+import type { CollectionEntry } from 'astro:content';
+
+type Initiative = CollectionEntry<'initiatives'>['data'];
+
+interface Props {
+  id: string;
+  title: string;
+  items: Initiative[];
+  /** Başlığın düzeyi; kayıt başlıkları bir alt düzeyde olur. */
+  level?: 2 | 3;
+  /** Aksüt Group etiketini gösterme (ör. zaten Aksüt Group sayfasındayken). */
+  hideOwner?: boolean;
+}
+
+const { id, title, items, level = 3, hideOwner = false } = Astro.props;
+const Heading = `h${level}` as 'h2' | 'h3';
+const ItemHeading = `h${level + 1}` as 'h3' | 'h4';
+
+const typeLabels = {
+  proje: 'Proje',
+  sponsorluk: 'Sponsorluk',
+  plaket: 'Teşekkür plaketi',
+  fuar: 'Fuar',
+  'is-birligi': 'İş birliği',
+} as const;
+
+const sorted = [...items].sort((a, b) => a.date.localeCompare(b.date));
+---
+
+{
+  sorted.length > 0 && (
+    <div class="initiatives">
+      <Heading class="initiatives__title" id={id}>
+        {title}
+      </Heading>
+      <div class="initiatives__rail" role="region" aria-labelledby={id} tabindex="0">
+        <ol class="initiatives__list">
+          {sorted.map((item) => (
+            <li class="initiatives__item">
+              <p class="initiatives__meta">
+                <time class="numeric" datetime={item.date}>
+                  {item.date.slice(0, 4)}
+                </time>
+                <span>{typeLabels[item.type]}</span>
+              </p>
+              <ItemHeading class="initiatives__name">{item.title}</ItemHeading>
+              {item.partner && <p class="initiatives__partner">{item.partner}</p>}
+              {item.text && <p class="initiatives__text">{item.text}</p>}
+              {!hideOwner && item.owner === 'group' && <p class="initiatives__owner">Aksüt Group</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+<style>
+  .initiatives__title {
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .initiatives__rail {
+    margin-top: var(--space-l);
+  }
+
+  .initiatives__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .initiatives__item {
+    max-width: none;
+    display: grid;
+    align-content: start;
+    gap: var(--space-2xs);
+    padding-top: var(--space-s);
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .initiatives__meta {
+    display: flex;
+    gap: var(--space-s);
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  .initiatives__meta time {
+    color: var(--color-heading);
+    font-weight: var(--weight-medium);
+  }
+
+  .initiatives__name {
+    font-size: var(--step-1);
+    font-weight: var(--weight-regular);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  .initiatives__partner,
+  .initiatives__text {
+    color: var(--color-text-muted);
+  }
+
+  .initiatives__owner {
+    justify-self: start;
+    margin-top: var(--space-2xs);
+    padding: 0.1em 0.6em;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-round);
+    font-size: var(--step--1);
+  }
+
+  @media (max-width: 63.999rem) {
+    .initiatives__rail {
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+
+    .initiatives__rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .initiatives__rail:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .initiatives__list {
+      grid-auto-flow: column;
+      grid-auto-columns: min(78%, 18rem);
+    }
+
+    .initiatives__item {
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .initiatives__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      row-gap: var(--space-xl);
+    }
+  }
+</style>

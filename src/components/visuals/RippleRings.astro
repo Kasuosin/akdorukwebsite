@@ -1,0 +1,59 @@
+---
+/**
+ * Kodla üretilmiş kapanış görseli: suya düşen bir damlanın halkaları.
+ * Hikâye su yüzeyiyle başladı, suyla kapanır. Halkalar data-ring taşır;
+ * masaüstünde kaydırmayla açılır. SceneVisual içinde kullanılır.
+ */
+const rings = Array.from({ length: 7 }, (_, i) => {
+  const rx = 34 + i * 26;
+  return { rx, ry: rx * 0.36, opacity: 0.7 - i * 0.085 };
+});
+---
+
+<svg class="ripple" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="ripple-glow" cx="0.5" cy="0.55" r="0.44">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0.16"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0"></stop>
+    </radialGradient>
+    <linearGradient id="ripple-drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf9" stop-opacity="0.95"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0.35"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="400" fill="url(#ripple-glow)"></rect>
+
+  {
+    rings.map((ring) => (
+      <ellipse
+        cx="200"
+        cy="232"
+        rx={ring.rx}
+        ry={ring.ry}
+        class="ripple__ring"
+        style={`stroke-opacity: ${ring.opacity.toFixed(2)}`}
+        data-ring
+      />
+    ))
+  }
+
+  <ellipse cx="200" cy="232" rx="10" ry="3.6" class="ripple__center"></ellipse>
+  <!-- Düşen damla -->
+  <path d="M200,118 C206,132 210,140 210,147 A10,10 0 0 1 190,147 C190,140 194,132 200,118 Z" fill="url(#ripple-drop)" data-drop></path>
+</svg>
+
+<style>
+  .ripple__ring {
+    fill: none;
+    stroke: #cfe2e4;
+    stroke-width: 1.25;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .ripple__center {
+    fill: #f7faf9;
+    fill-opacity: 0.8;
+  }
+</style>

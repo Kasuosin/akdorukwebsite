@@ -1,0 +1,137 @@
+---
+/**
+ * Kodla üretilmiş ürün silüetleri (açık zemin için): cam şişe, cam damacana,
+ * 19 L polikarbonat damacana ve bardak su. Ürünler ölçekli değildir; her biri
+ * kendi karesinde aynı taban çizgisine oturur.
+ * SceneVisual içinde kullanılır; gerçek ürün fotoğrafı geldiğinde yerini alır.
+ */
+interface Props {
+  kind: string;
+}
+
+const { kind } = Astro.props;
+const uid = `product-${kind}`;
+
+/** Yerel koordinatlar: taban ortası (0,0), yukarı negatif. */
+const shapes: Record<string, { body: string; cap?: string; scale: number; tint: 'glass' | 'pc' | 'pet' }> = {
+  'cam-sise': {
+    body: 'M-84,0 Q-100,0 -100,-16 L-100,-400 C-100,-470 -26,-482 -26,-532 L-26,-584 L26,-584 L26,-532 C26,-482 100,-470 100,-400 L100,-16 Q100,0 84,0 Z',
+    cap: 'M-30,-640 h60 v58 h-60 Z',
+    scale: 0.48,
+    tint: 'glass',
+  },
+  'cam-damacana': {
+    body: 'M-80,0 Q-95,0 -95,-15 L-95,-170 C-95,-232 -22,-236 -22,-266 L-22,-290 L22,-290 L22,-266 C22,-236 95,-232 95,-170 L95,-15 Q95,0 80,0 Z',
+    cap: 'M-26,-312 h52 v24 h-52 Z',
+    scale: 0.95,
+    tint: 'glass',
+  },
+  damacana: {
+    body: 'M-75,0 Q-85,0 -85,-10 L-85,-212 C-85,-252 -20,-256 -20,-282 L-20,-302 L20,-302 L20,-282 C20,-256 85,-252 85,-212 L85,-10 Q85,0 75,0 Z',
+    cap: 'M-24,-322 h48 v22 h-48 Z',
+    scale: 0.95,
+    tint: 'pc',
+  },
+  'bardak-su': {
+    body: 'M-70,-226 L70,-226 L54,-8 Q53,0 44,0 L-44,0 Q-53,0 -54,-8 Z',
+    scale: 1,
+    tint: 'pet',
+  },
+};
+
+const shape = shapes[kind] ?? shapes['cam-sise']!;
+---
+
+<svg class="product-visual" viewBox="0 0 300 400" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0e3440" stop-opacity={shape.tint === 'pc' ? 0.34 : 0.28}></stop>
+      <stop offset="0.1" stop-color="#0e3440" stop-opacity={shape.tint === 'pc' ? 0.14 : 0.07}></stop>
+      <stop offset="0.5" stop-color="#0e3440" stop-opacity={shape.tint === 'pc' ? 0.1 : 0.03}></stop>
+      <stop offset="0.9" stop-color="#0e3440" stop-opacity={shape.tint === 'pc' ? 0.16 : 0.08}></stop>
+      <stop offset="1" stop-color="#0e3440" stop-opacity={shape.tint === 'pc' ? 0.36 : 0.3}></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-shine`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"></stop>
+      <stop offset="0.3" stop-color="#ffffff" stop-opacity="0.9"></stop>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"></stop>
+    </linearGradient>
+    <radialGradient id={`${uid}-shadow`}>
+      <stop offset="0" stop-color="#15242b" stop-opacity="0.22"></stop>
+      <stop offset="1" stop-color="#15242b" stop-opacity="0"></stop>
+    </radialGradient>
+    <clipPath id={`${uid}-clip`} clipPathUnits="userSpaceOnUse">
+      <path d={shape.body}></path>
+    </clipPath>
+  </defs>
+
+  <ellipse cx="150" cy="372" rx="110" ry="12" fill={`url(#${uid}-shadow)`}></ellipse>
+
+  <g transform={`translate(150 370) scale(${shape.scale})`}>
+    <path d={shape.body} fill={`url(#${uid}-body)`} class="product-visual__outline"></path>
+
+    <g clip-path={`url(#${uid}-clip)`}>
+      {/* Su: gövdenin üst kısmına kadar. Bardakta kapağın hemen altına. */}
+      <rect x="-120" y={kind === 'bardak-su' ? -214 : kind === 'cam-sise' ? -548 : -262} width="240" height="600" class="product-visual__water"></rect>
+      <rect x="-82" y="-560" width="12" height="600" fill={`url(#${uid}-shine)`} opacity="0.7"></rect>
+    </g>
+
+    {
+      kind === 'damacana' && (
+        <g class="product-visual__ribs">
+          {[-64, -150].map((y) => (
+            <path d={`M-85,${y} Q0,${y + 10} 85,${y} M-85,${y - 12} Q0,${y - 2} 85,${y - 12}`} />
+          ))}
+        </g>
+      )
+    }
+
+    {shape.cap && <path d={shape.cap} class="product-visual__cap"></path>}
+
+    {
+      kind === 'bardak-su' && (
+        <g>
+          <rect x="-76" y="-234" width="152" height="10" rx="2" class="product-visual__foil" />
+          <path d="M66,-232 q22,-4 26,10 q-10,8 -26,2" class="product-visual__foil" />
+        </g>
+      )
+    }
+  </g>
+</svg>
+
+<style>
+  .product-visual__outline {
+    stroke: #0e3440;
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .product-visual__water {
+    fill: #0e3440;
+    fill-opacity: 0.07;
+  }
+
+  .product-visual__ribs path {
+    fill: none;
+    stroke: #0e3440;
+    stroke-opacity: 0.3;
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .product-visual__cap {
+    fill: #0e3440;
+    stroke: #0e3440;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .product-visual__foil {
+    fill: #f7faf9;
+    stroke: #0e3440;
+    stroke-opacity: 0.6;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+</style>

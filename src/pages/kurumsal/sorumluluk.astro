@@ -1,0 +1,20 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import ResponsibilitySection from '@/components/story/ResponsibilitySection.astro';
+import DocumentViewer from '@/components/ui/DocumentViewer.astro';
+---
+
+<BaseLayout
+  title="Sorumluluk"
+  description="AKDORUK’un çevre uygulamaları ve bölgesi için yaptıkları."
+  headerTone="deep"
+>
+  <PageHero
+    title="Sorumluluk"
+    lead="Fabrikamızdaki çevre uygulamaları ve bölgemiz için yaptıklarımız."
+    crumbs={[{ label: 'Kurumsal', href: '/kurumsal' }]}
+  />
+  <ResponsibilitySection />
+  <DocumentViewer />
+</BaseLayout>

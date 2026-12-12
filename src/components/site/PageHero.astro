@@ -1,0 +1,97 @@
+---
+/**
+ * İç sayfaların açılışı: konum yolu, sayfa başlığı (h1) ve kısa giriş.
+ * Ana sayfadaki hikâyenin derin su tonuyla açılır; üst menü bu tona kendiliğinden uyar.
+ */
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  title: string;
+  lead?: string;
+  /** Ana sayfadan bu sayfaya kadarki üst sayfalar (bu sayfa hariç). */
+  crumbs?: Crumb[];
+}
+
+const { title, lead, crumbs = [] } = Astro.props;
+const trail = [{ label: 'Ana sayfa', href: '/' }, ...crumbs];
+---
+
+<header class="page-hero" data-tone="deep">
+  <div class="container page-hero__inner">
+    <nav aria-label="Konum">
+      <ol class="page-hero__crumbs">
+        {
+          trail.map((crumb) => (
+            <li>
+              <a href={crumb.href}>{crumb.label}</a>
+            </li>
+          ))
+        }
+        <li aria-current="page">{title}</li>
+      </ol>
+    </nav>
+    <h1 class="page-hero__title">{title}</h1>
+    {lead && <p class="page-hero__lead">{lead}</p>}
+    <slot />
+  </div>
+</header>
+
+<style>
+  .page-hero {
+    background:
+      radial-gradient(60% 80% at 80% 0%, #134654 0%, transparent 65%),
+      var(--p-derin-koyu);
+    padding-block: var(--space-2xl) var(--space-xl);
+  }
+
+  .page-hero__crumbs {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3xs) var(--space-2xs);
+    font-size: var(--step--1);
+    color: var(--color-text-muted);
+  }
+
+  .page-hero__crumbs li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+  }
+
+  /* Ayırıcı yalnızca görsel; ekran okuyucular listeyi sıralı okur. */
+  .page-hero__crumbs li + li::before {
+    content: '/';
+    opacity: 0.5;
+  }
+
+  .page-hero__crumbs a {
+    color: var(--color-text-muted);
+    text-decoration-color: transparent;
+  }
+
+  .page-hero__crumbs a:hover {
+    color: var(--color-text);
+    text-decoration-color: currentColor;
+  }
+
+  .page-hero__title {
+    margin-top: var(--space-xl);
+    font-size: var(--step-5);
+    /* Uzun özel adlar (ör. haber başlıklarında) dar ekranda taşmak yerine bölünür. */
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .page-hero__lead {
+    margin-top: var(--space-m);
+    max-width: 52ch;
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+</style>

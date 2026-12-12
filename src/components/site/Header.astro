@@ -1,0 +1,339 @@
+---
+/**
+ * Üst menü.
+ *
+ * Ton: altındaki bölümün tonuna (data-tone) kendiliğinden uyar; kaydırırken renkler yumuşakça geçer.
+ *   Sunucu tarafında `tone` ile ilk ton verilir, böylece sayfa açılırken renk sıçraması olmaz.
+ *
+ * Mobil (48rem altı): satır içi menü yerine "Menü" düğmesi; menü yerel bir <dialog> içinde açılır
+ *   (odak içeride kalır, sayfanın geri kalanı etkisizleşir, Esc ve "Kapat" kapatır,
+ *   kapanınca odak düğmeye döner).
+ *   JS yoksa satır içi menü yatay kaydırılabilir biçimde kalır; hiçbir bağlantı kaybolmaz.
+ */
+import { mainNav, secondaryNav, contact, isCurrent } from '@/lib/navigation';
+
+interface Props {
+  tone?: 'deep' | 'yayla';
+}
+
+const { tone } = Astro.props;
+const { pathname } = Astro.url;
+---
+
+<header class="site-header" data-tone={tone} data-site-header>
+  <div class="container site-header__inner">
+    <a class="site-header__brand" href="/" aria-label="AKDORUK ana sayfa">AKDORUK</a>
+
+    <nav class="site-header__nav" aria-label="Ana menü">
+      <ul>
+        {
+          mainNav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <button class="site-header__toggle" type="button" aria-haspopup="dialog" aria-controls="mobile-menu" aria-expanded="false" data-menu-open>
+      <span>Menü</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h16M4 16h16"></path></svg>
+    </button>
+  </div>
+</header>
+
+<dialog class="mobile-menu" id="mobile-menu" data-tone="deep" aria-label="Menü" data-mobile-menu>
+  <div class="mobile-menu__bar container">
+    <a class="site-header__brand" href="/" aria-label="AKDORUK ana sayfa">AKDORUK</a>
+    <button class="site-header__toggle mobile-menu__close" type="button" data-menu-close autofocus>
+      <span>Kapat</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+  </div>
+
+  <nav class="mobile-menu__body container" aria-label="Mobil menü">
+    <ul class="mobile-menu__main">
+      {
+        mainNav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <ul class="mobile-menu__secondary">
+      {
+        secondaryNav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={isCurrent(item.href, pathname) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="mobile-menu__contact">
+      <span class="text-muted">Müşteri hattı</span>
+      <a class="numeric" href={contact.phoneHref}>{contact.phone}</a>
+    </p>
+  </nav>
+</dialog>
+
+<script>
+  import { applyTone, toneAt } from '@/lib/tone';
+
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+  const menu = document.querySelector<HTMLDialogElement>('[data-mobile-menu]');
+  const openButton = document.querySelector<HTMLButtonElement>('[data-menu-open]');
+
+  // ── Ton: menünün alt kenarının hemen altındaki bölüme bakar.
+  //    Sayfanın en üstünde menü akışın içinde durduğu için menünün altı, ilk bölümdür. ──
+  if (header) {
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      if (menu?.open) return;
+      const y = header.getBoundingClientRect().bottom + 1;
+      applyTone(header, toneAt(window.innerWidth / 2, y, header));
+    };
+    const schedule = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('load', schedule, { once: true });
+    update();
+    // İlk ölçümden sonra renk geçişleri açılır; sayfa açılırken renk kaymaz.
+    requestAnimationFrame(() => header.classList.add('is-ready'));
+  }
+
+  // ── Mobil menü ──
+  if (menu && openButton) {
+    openButton.addEventListener('click', () => {
+      menu.showModal();
+      openButton.setAttribute('aria-expanded', 'true');
+    });
+    menu.querySelector('[data-menu-close]')?.addEventListener('click', () => menu.close());
+    // Menüdeki bir bağlantıya gidilince menü kapanır (aynı sayfadaki çapalar için).
+    menu.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) menu.close();
+    });
+    menu.addEventListener('close', () => {
+      openButton.setAttribute('aria-expanded', 'false');
+      openButton.focus();
+    });
+    // Ekran genişleyip satır içi menüye geçilirse açık menü kapanır.
+    window.matchMedia('(min-width: 48rem)').addEventListener('change', (e) => {
+      if (e.matches && menu.open) menu.close();
+    });
+  }
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: var(--z-header);
+    height: var(--header-height);
+    background-color: color-mix(in oklab, var(--color-bg) 88%, transparent);
+    color: var(--color-text);
+    backdrop-filter: blur(12px);
+    border-bottom: var(--border-hairline);
+  }
+
+  .site-header.is-ready {
+    transition:
+      background-color var(--duration-slow) var(--ease-out),
+      color var(--duration-slow) var(--ease-out),
+      border-color var(--duration-slow) var(--ease-out);
+  }
+
+  .site-header.is-ready :is(a, .site-header__toggle) {
+    transition:
+      color var(--duration-slow) var(--ease-out),
+      text-decoration-color var(--duration-fast) var(--ease-out);
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-m);
+    height: 100%;
+  }
+
+  .site-header__brand {
+    color: var(--color-heading);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+
+  .site-header__nav ul {
+    display: flex;
+    gap: var(--space-m);
+    list-style: none;
+    padding: 0;
+    font-size: var(--step--1);
+  }
+
+  .site-header__nav a {
+    display: inline-block;
+    padding-block: var(--space-2xs);
+    color: var(--color-text);
+    text-decoration-color: transparent;
+  }
+
+  .site-header__nav a:hover,
+  .site-header__nav a[aria-current='page'] {
+    text-decoration-color: currentColor;
+  }
+
+  .site-header__toggle {
+    display: none;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-height: 2.75rem;
+    padding-inline: var(--space-xs);
+    margin-inline-end: calc(var(--space-xs) * -1);
+    border-radius: var(--radius-m);
+    color: var(--color-heading);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+  }
+
+  .site-header__toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  /* ── Dar ekran ─────────────────────────────────────────── */
+  @media (max-width: 47.999rem) {
+    /* JS yoksa: satır içi menü yatay kaydırılır, hiçbir bağlantı kaybolmaz. */
+    .site-header__nav {
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .site-header__nav ul {
+      gap: var(--space-s);
+    }
+
+    /* JS varsa: satır içi menü yerine "Menü" düğmesi. */
+    :global(.js) .site-header__nav {
+      display: none;
+    }
+
+    :global(.js) .site-header__toggle {
+      display: inline-flex;
+    }
+  }
+
+  /* ── Mobil menü penceresi ──────────────────────────────── */
+  .mobile-menu {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--p-derin-koyu);
+    color: var(--color-text);
+    overflow-y: auto;
+  }
+
+  .mobile-menu[open] {
+    animation: mobile-menu-in var(--duration-base) var(--ease-out);
+  }
+
+  .mobile-menu::backdrop {
+    background: var(--p-derin-koyu);
+  }
+
+  @keyframes mobile-menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  :global(html:has(.mobile-menu[open])) {
+    overflow: hidden;
+  }
+
+  .mobile-menu__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-height);
+    border-bottom: var(--border-hairline);
+  }
+
+  .mobile-menu__close {
+    display: inline-flex;
+  }
+
+  .mobile-menu__body {
+    padding-block: var(--space-xl) var(--space-2xl);
+  }
+
+  .mobile-menu ul {
+    list-style: none;
+    padding: 0;
+  }
+
+  .mobile-menu__main a {
+    display: block;
+    padding-block: var(--space-2xs);
+    color: var(--color-heading);
+    font-size: var(--step-4);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.2;
+    text-decoration-color: transparent;
+  }
+
+  .mobile-menu__secondary {
+    margin-top: var(--space-xl);
+    padding-top: var(--space-m);
+    border-top: var(--border-hairline);
+  }
+
+  .mobile-menu__secondary a {
+    display: block;
+    padding-block: var(--space-2xs);
+    color: var(--color-text);
+    font-size: var(--step-1);
+    text-decoration-color: transparent;
+  }
+
+  .mobile-menu a[aria-current='page'] {
+    text-decoration-color: currentColor;
+  }
+
+  .mobile-menu__contact {
+    display: grid;
+    gap: var(--space-3xs);
+    margin-top: var(--space-xl);
+  }
+
+  .mobile-menu__contact a {
+    justify-self: start;
+    padding-block: var(--space-2xs);
+    color: var(--color-heading);
+    font-size: var(--step-2);
+  }
+</style>

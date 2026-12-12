@@ -1,0 +1,181 @@
+---
+/**
+ * Bölüm 2: Yolculuk.
+ * Sabitlenmez; sayfa doğal akışıyla aşağı kayarken su yayladan iner.
+ * Zemin yayla yeşilinden derin su tonuna geçer, rakım 1200'den 400'e düşer.
+ *
+ * Varsayılan (JS yok, mobil, reduced-motion): manzara bölümün arka planı, dere çizili,
+ * metinler görünür. Masaüstünde hareket serbestse: katmanlar hafif parallax ile ayrışır,
+ * dere kaydırmayla birlikte aşağı akar, metinler ekranın ortasına geldikçe netleşir.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import DescentLayers from '@/components/visuals/DescentLayers.astro';
+
+interface Props {
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+const { imageSrc, imageAlt } = Astro.props;
+
+const beats = [
+  {
+    title: 'Kaynaktan yola',
+    text: 'Su, 1600 metredeki kaynaktan kendi doğal akışıyla yola çıkar.',
+  },
+  {
+    title: 'Yaylayı geride bırakır',
+    text: 'Yükseklerin sessizliğinden aşağı, kendi yolunu izler.',
+  },
+  {
+    title: 'Nazilli’de',
+    text: 'Yolculuğun sonunda Nazilli’deki AKDORUK tesisine ulaşır.',
+  },
+];
+---
+
+<section class="journey" data-tone="deep" data-altitude="1200" data-journey aria-labelledby="journey-title">
+  <SceneVisual src={imageSrc} alt={imageAlt} ratio="fill" class="journey__visual">
+    <DescentLayers />
+  </SceneVisual>
+
+  <div class="container journey__content">
+    <h2 id="journey-title" class="journey__title">Suyun yolculuğu.</h2>
+    <ol class="journey__beats">
+      {
+        beats.map((beat) => (
+          <li class="journey__beat" data-journey-beat>
+            <h3>{beat.title}</h3>
+            <p>{beat.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+  <span class="journey__end" data-altitude="400" aria-hidden="true"></span>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-journey]');
+    if (!section) return;
+
+    const triggers: ({ kill(): void } | undefined)[] = [];
+
+    // Katmanlar derinliğe göre biraz farklı hızda kayar: aşağı inerken mesafe hissi.
+    const layers = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: section, start: 'top bottom', end: 'bottom top', scrub: 1 },
+    });
+    section.querySelectorAll<SVGGElement>('[data-depth]').forEach((layer) => {
+      const depth = Number(layer.dataset.depth) || 0;
+      layers.fromTo(layer, { y: -40 + depth * 20 }, { y: 60 - depth * 30, duration: 1 }, 0);
+    });
+    triggers.push(layers.scrollTrigger);
+
+    // Dere, kaydırmayla birlikte yukarıdan aşağı akar; başı her zaman ekranın ortasının biraz altında.
+    const stream = gsap.fromTo(
+      section.querySelectorAll('.descent__stream path'),
+      { strokeDasharray: 1, strokeDashoffset: 1 },
+      {
+        strokeDashoffset: 0,
+        // pathLength="1": değerler 0–1 arası; GSAP'in piksel yuvarlaması kapatılır.
+        autoRound: false,
+        ease: 'none',
+        scrollTrigger: { trigger: section, start: 'top 60%', end: 'bottom 60%', scrub: 0.6 },
+      },
+    );
+    triggers.push(stream.scrollTrigger);
+
+    // Her metin ekranın ortasına yaklaşırken netleşir ve öyle kalır.
+    section.querySelectorAll<HTMLElement>('[data-journey-beat]').forEach((beat) => {
+      const tween = gsap.fromTo(
+        beat,
+        { opacity: 0.2, y: 24 },
+        {
+          opacity: 1,
+          y: 0,
+          ease: 'none',
+          scrollTrigger: { trigger: beat, start: 'top 85%', end: 'top 55%', scrub: 0.5 },
+        },
+      );
+      triggers.push(tween.scrollTrigger);
+    });
+
+    return () => triggers.forEach((t) => t?.kill());
+  });
+</script>
+
+<style>
+  .journey {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .journey :global(.journey__visual) {
+    z-index: -1;
+    background: linear-gradient(180deg, #2f4639 0%, #16363c 50%, #082129 100%);
+  }
+
+  .journey__content {
+    padding-block: var(--space-3xl) 40svh;
+  }
+
+  .journey__title {
+    font-size: var(--step-4);
+    text-shadow: 0 0 32px var(--p-derin-koyu);
+  }
+
+  .journey__beats {
+    list-style: none;
+    padding: 0;
+    margin-top: 45svh;
+    display: grid;
+    gap: 60svh;
+  }
+
+  .journey__beat {
+    max-width: 30rem;
+    /* Dere metnin arkasından geçebilir; ince bir hale okunaklılığı korur. */
+    text-shadow: 0 0 24px var(--p-derin-koyu), 0 0 2px var(--p-derin-koyu);
+  }
+
+  .journey__beat h3 {
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .journey__beat p {
+    margin-top: var(--space-s);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .journey__end {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+  }
+
+  @media (max-width: 47.999rem) {
+    /* Dar ekranda dere ortadan geçer; metin sütunu daralır. */
+    .journey__beat {
+      max-width: 17rem;
+    }
+
+    .journey__beats {
+      margin-top: 30svh;
+      gap: 45svh;
+    }
+
+    .journey__content {
+      padding-block-end: 30svh;
+    }
+  }
+</style>

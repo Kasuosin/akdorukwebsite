@@ -1,0 +1,219 @@
+---
+/**
+ * Rakım göstergesi.
+ * Sayfadaki [data-altitude] işaretleri arasında, kaydırma konumuna göre rakımı hesaplar.
+ * Son işaretten sonra sayfa sonuna kadar 0'a iner.
+ *
+ * Masaüstü: sağ kenarda dikey ölçek ve inen işaretçi.
+ * Mobil: üst menünün hemen altında ince bir ilerleme çubuğu.
+ * Bilgi sayfanın metninde zaten var; gösterge ekran okuyuculardan gizlidir.
+ */
+interface Props {
+  /** Ölçeğin başladığı rakam. */
+  max?: number;
+}
+
+const { max = 1600 } = Astro.props;
+const step = 200;
+const ticks = Array.from({ length: max / step + 1 }, (_, i) => max - i * step);
+---
+
+<div class="altimeter" data-altimeter data-max={max} aria-hidden="true" style="--progress: 0">
+  <div class="altimeter__scale">
+    <ol class="altimeter__ticks">
+      {
+        ticks.map((value) => (
+          <li class="altimeter__tick" style={`--at: ${(max - value) / max}`} />
+        ))
+      }
+    </ol>
+    <div class="altimeter__marker">
+      <span class="altimeter__value numeric" data-altimeter-value>{max}</span>
+      <span class="altimeter__unit">m</span>
+    </div>
+  </div>
+  <div class="altimeter__bar"></div>
+</div>
+
+<script>
+  import { media } from '@/lib/motion';
+  import { applyTone, toneAt } from '@/lib/tone';
+
+  const root = document.querySelector<HTMLElement>('[data-altimeter]');
+  const valueEl = root?.querySelector<HTMLElement>('[data-altimeter-value]');
+
+  if (root && valueEl) {
+    const max = Number(root.dataset.max) || 1600;
+    const desktop = window.matchMedia(media.desktop);
+    let stops: { y: number; value: number }[] = [];
+    let ticking = false;
+    let lastShown = -1;
+
+    /** İşaretlerin sayfadaki konumlarını ölçer; boyut değişince yeniden çağrılır. */
+    const measure = () => {
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      stops = [...document.querySelectorAll<HTMLElement>('[data-altitude]')]
+        .map((el) => ({
+          y: Math.min(el.getBoundingClientRect().top + window.scrollY, maxScroll),
+          value: Number(el.dataset.altitude),
+        }))
+        .filter((s) => Number.isFinite(s.value))
+        .sort((a, b) => a.y - b.y);
+      const lastStop = stops.at(-1);
+      if (!lastStop || lastStop.value !== 0) stops.push({ y: maxScroll, value: 0 });
+      update();
+    };
+
+    const altitudeAt = (y: number) => {
+      const first = stops[0];
+      if (!first || y <= first.y) return first?.value ?? max;
+      for (let i = 1; i < stops.length; i++) {
+        const a = stops[i - 1]!;
+        const b = stops[i]!;
+        if (y <= b.y) {
+          const t = b.y === a.y ? 1 : (y - a.y) / (b.y - a.y);
+          return a.value + (b.value - a.value) * t;
+        }
+      }
+      return stops.at(-1)!.value;
+    };
+
+    /** Göstergenin altındaki bölümün tonunu alır; renkler o tona uyar. */
+    const matchTone = () => {
+      const x = desktop.matches ? window.innerWidth - 24 : window.innerWidth / 2;
+      const y = desktop.matches ? window.innerHeight / 2 : root.getBoundingClientRect().top + 1;
+      applyTone(root, toneAt(x, y, root));
+    };
+
+    const update = () => {
+      ticking = false;
+      const altitude = Math.max(0, Math.min(max, altitudeAt(window.scrollY)));
+      root.style.setProperty('--progress', String(1 - altitude / max));
+      // Sakin okunması için 10 metrelik adımlarla gösterilir.
+      const shown = Math.round(altitude / 10) * 10;
+      if (shown !== lastShown) {
+        valueEl.textContent = String(shown);
+        lastShown = shown;
+      }
+      matchTone();
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    new ResizeObserver(measure).observe(document.body);
+    desktop.addEventListener('change', update);
+    window.addEventListener('load', measure, { once: true });
+    measure();
+  }
+</script>
+
+<style>
+  .altimeter {
+    --track: min(44vh, 24rem);
+    position: fixed;
+    z-index: var(--z-altimeter);
+    pointer-events: none;
+    color: var(--color-text);
+  }
+
+  /* [data-tone] zemini göstergeye uygulanmaz; yalnızca renk token'ları değişir. */
+  .altimeter[data-tone] {
+    background: none;
+  }
+
+  /* ── Masaüstü: dikey ölçek ─────────────────────────────── */
+  .altimeter {
+    inset-block-start: 50%;
+    inset-inline-end: var(--gutter);
+    transform: translateY(-50%);
+  }
+
+  .altimeter__scale {
+    position: relative;
+    width: 4.5rem;
+    height: var(--track);
+  }
+
+  .altimeter__ticks {
+    list-style: none;
+    padding: 0;
+    position: absolute;
+    inset: 0;
+    border-right: 1px solid var(--color-line-strong);
+  }
+
+  .altimeter__tick {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: calc(var(--at) * 100%);
+    width: 0.5rem;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+
+  .altimeter__marker {
+    position: absolute;
+    inset-inline-end: -4px;
+    inset-block-start: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.2em;
+    transform: translateY(calc(var(--progress) * var(--track) - 50%));
+    color: var(--color-heading);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+    line-height: 1;
+    will-change: transform;
+  }
+
+  /* İşaretçi: ölçeğin üstünde duran küçük nokta. */
+  .altimeter__marker::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin-inline-start: var(--space-2xs);
+    border-radius: var(--radius-round);
+    background: currentColor;
+  }
+
+  .altimeter__value {
+    min-width: 4ch;
+    text-align: end;
+  }
+
+  .altimeter__unit {
+    color: var(--color-text-muted);
+    font-weight: var(--weight-regular);
+  }
+
+  .altimeter__bar {
+    display: none;
+  }
+
+  /* ── Mobil ve tablet: menünün altında ince ilerleme çubuğu ── */
+  @media (max-width: 63.999rem) {
+    .altimeter {
+      inset-block-start: var(--header-height);
+      inset-inline: 0;
+      transform: none;
+      height: 2px;
+    }
+
+    .altimeter__scale {
+      display: none;
+    }
+
+    .altimeter__bar {
+      display: block;
+      height: 100%;
+      background: var(--color-heading);
+      transform-origin: left center;
+      transform: scaleX(var(--progress));
+    }
+  }
+</style>

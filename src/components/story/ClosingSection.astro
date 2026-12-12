@@ -1,0 +1,172 @@
+---
+/**
+ * Bölüm 8: Kapanış. Tek net eylem: müşteri hattını aramak.
+ * Hikâye su yüzeyiyle başladı; kapanış suya düşen bir damlanın halkalarıyla döner.
+ *
+ * İletişim bilgileri `lib/navigation.ts` içindeki `contact` kaydından gelir (alt bilgiyle aynı kaynak).
+ * "İletişim ve bayiler" bağlantısı yalnızca /iletisim sayfası oluşturulduğunda görünür.
+ *
+ * Görsel: `imageSrc` ile gerçek fotoğrafla değiştirilebilir.
+ * Masaüstünde hareket serbestse halkalar kaydırmayla açılır; mobilde ve reduced-motion'da durağandır.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import RippleRings from '@/components/visuals/RippleRings.astro';
+import { contact } from '@/lib/navigation';
+import { linkIfExists } from '@/lib/pages';
+
+interface Props {
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+const { imageSrc, imageAlt } = Astro.props;
+const contactPage = linkIfExists('/iletisim');
+---
+
+<section class="closing" data-tone="deep" data-closing aria-labelledby="closing-title">
+  <div class="container closing__inner">
+    <SceneVisual src={imageSrc} alt={imageAlt} ratio="1 / 1" class="closing__visual">
+      <RippleRings />
+    </SceneVisual>
+
+    <div class="closing__content">
+      <h2 id="closing-title" class="closing__title">AKDORUK’a ulaşın.</h2>
+      <p class="closing__lead">
+        Ürünlerimiz ve bayilerimiz hakkında bilgi almak için müşteri hattımızı arayabilir ya da bize
+        yazabilirsiniz.
+      </p>
+
+      <div class="closing__line">
+        <p class="closing__label" id="closing-phone-label">Müşteri hattı</p>
+        <a class="closing__phone numeric" href={contact.phoneHref} aria-describedby="closing-phone-label">
+          {contact.phone}
+        </a>
+      </div>
+
+      <ul class="closing__actions">
+        <li>
+          <a class="closing__action" href={`mailto:${contact.email}`}>{contact.email}</a>
+        </li>
+        {
+          contactPage && (
+            <li>
+              <a class="closing__action" href={contactPage}>
+                İletişim ve bayiler
+              </a>
+            </li>
+          )
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-closing]');
+    const rings = section?.querySelectorAll('[data-ring]');
+    if (!section || !rings?.length) return;
+
+    // Bölüm ekrana girerken damla düşer, halkalar içten dışa açılır.
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: section, start: 'top 85%', end: 'center 55%', scrub: 0.8 },
+    });
+    tl.fromTo(section.querySelector('[data-drop]'), { y: -50, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 }, 0);
+    tl.fromTo(rings, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, stagger: 0.06 }, 0.2);
+
+    return () => tl.scrollTrigger?.kill();
+  });
+</script>
+
+<style>
+  .closing {
+    background:
+      radial-gradient(45% 60% at 30% 50%, #10394a 0%, transparent 70%),
+      var(--p-derin-koyu);
+    padding-block: var(--space-3xl);
+  }
+
+  .closing__inner {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .closing :global(.closing__visual) {
+    width: min(100%, 18rem);
+    background: transparent;
+  }
+
+  .closing__title {
+    font-size: var(--step-4);
+    max-width: 16ch;
+  }
+
+  .closing__lead {
+    margin-top: var(--space-s);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .closing__line {
+    margin-top: var(--space-xl);
+  }
+
+  .closing__label {
+    color: var(--color-text-muted);
+  }
+
+  /* Bölümün tek büyük öğesi: aranabilir numara. */
+  .closing__phone {
+    display: inline-block;
+    margin-top: var(--space-3xs);
+    color: var(--color-heading);
+    font-size: clamp(2rem, 1.2rem + 3.6vw, 5rem);
+    font-weight: var(--weight-light);
+    line-height: 1.05;
+    white-space: nowrap;
+    letter-spacing: -0.03em;
+    text-decoration-color: color-mix(in oklab, currentColor 35%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+  }
+
+  .closing__phone:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .closing__actions {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-l);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-l);
+  }
+
+  .closing__action {
+    display: inline-block;
+    padding-block: var(--space-2xs);
+    font-size: var(--step-1);
+  }
+
+  @media (min-width: 64rem) {
+    .closing__inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-2xl);
+      /* Sağdaki rakım göstergesine yer bırakır. */
+      padding-inline-end: calc(var(--gutter) + 6rem);
+    }
+
+    .closing :global(.closing__visual) {
+      width: 100%;
+      max-width: 30rem;
+    }
+  }
+</style>

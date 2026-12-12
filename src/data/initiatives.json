@@ -1,0 +1,84 @@
+[
+  {
+    "id": "ege-rallisi-2019",
+    "type": "sponsorluk",
+    "title": "Ege Rallisi su sponsorluğu",
+    "partner": "Ege Rallisi",
+    "date": "2019-04-13",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=41"
+  },
+  {
+    "id": "nysa-2021",
+    "type": "proje",
+    "theme": "sorumluluk",
+    "title": "Nysa Antik Kenti kazılarına destek",
+    "partner": "Nysa Antik Kenti Kazı Başkanlığı",
+    "date": "2021-08-02",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=48"
+  },
+  {
+    "id": "tev-2024",
+    "type": "plaket",
+    "theme": "sorumluluk",
+    "title": "TEV Aydın Cumhuriyet Balosu sponsorluğu ve teşekkür plaketi",
+    "partner": "Türk Eğitim Vakfı Aydın Şubesi",
+    "date": "2024-10-29",
+    "text": "Balonun geliri öğrenci burslarına aktarıldı.",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=52"
+  },
+  {
+    "id": "italyan-mutfagi-2024",
+    "type": "sponsorluk",
+    "title": "IX. İtalyan Mutfağı Haftası su sponsorluğu",
+    "partner": "İtalyan Mutfağı Haftası",
+    "date": "2024-11-22",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=57"
+  },
+  {
+    "id": "nysa-protokol-2025",
+    "type": "proje",
+    "theme": "sorumluluk",
+    "title": "Nysa kazıları için beş yıllık destek protokolü",
+    "partner": "T.C. Kültür ve Turizm Bakanlığı",
+    "date": "2025-07-08",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=62",
+    "owner": "group"
+  },
+  {
+    "id": "tev-2025",
+    "type": "sponsorluk",
+    "theme": "sorumluluk",
+    "title": "TEV Aydın Cumhuriyet Balosu sponsorluğu",
+    "partner": "Türk Eğitim Vakfı Aydın Şubesi",
+    "date": "2025-10-29",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=63",
+    "owner": "group"
+  },
+  {
+    "id": "tobb-plaket-2026",
+    "type": "plaket",
+    "title": "TOBB Başkanı'ndan Aksüt A.Ş.'ye plaket",
+    "partner": "TOBB · Nazilli Ticaret Odası",
+    "date": "2026-04-06",
+    "text": "Nazilli Ticaret Odası'nın 100. yılında, bölge ekonomisine katkı için verildi.",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=67",
+    "owner": "group"
+  },
+  {
+    "id": "danone-2026",
+    "type": "is-birligi",
+    "title": "DANONE global kalite ve gıda güvenliği denetimi",
+    "partner": "DANONE",
+    "date": "2026-06-22",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=68"
+  },
+  {
+    "id": "sial-paris-2026",
+    "type": "fuar",
+    "title": "SIAL Paris 2026",
+    "partner": "SIAL Paris",
+    "date": "2026-10-24",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=69",
+    "owner": "group"
+  }
+]

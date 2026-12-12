@@ -1,0 +1,44 @@
+[
+  {
+    "id": "2009-temel",
+    "date": "2009",
+    "title": "Temeller atıldı",
+    "text": "Nazilli'de tesisin temelleri atıldı."
+  },
+  {
+    "id": "2013-damacana",
+    "date": "2013-05",
+    "title": "İlk dolum",
+    "text": "19 litrelik damacana üretimiyle AKDORUK hizmete başladı."
+  },
+  {
+    "id": "2015-bardak",
+    "date": "2015-07",
+    "title": "Bardak su tesisi",
+    "text": "110, 180, 200 ve 250 ml bardak su üretimi başladı."
+  },
+  {
+    "id": "2018-cam-damacana",
+    "date": "2018-05",
+    "title": "Cam damacana",
+    "text": "15 litrelik cam damacana üretimi başladı."
+  },
+  {
+    "id": "2018-cam-sise",
+    "date": "2018-07",
+    "title": "Cam şişe tesisi",
+    "text": "330 ve 750 ml cam şişe üretimi başladı."
+  },
+  {
+    "id": "2021-fssc",
+    "date": "2021-06",
+    "title": "FSSC 22000",
+    "text": "Uluslararası gıda güvenliği sertifikası alındı."
+  },
+  {
+    "id": "2022-sifir-atik",
+    "date": "2022-11",
+    "title": "Sıfır Atık Belgesi",
+    "text": "Fabrikada Sıfır Atık Yönetim Sistemi kuruldu."
+  }
+]

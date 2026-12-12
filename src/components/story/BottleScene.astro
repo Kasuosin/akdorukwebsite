@@ -1,0 +1,197 @@
+---
+/**
+ * Bölüm 4: Şişe. Hikâyenin doruk noktası.
+ * Rakım 100'den 0'a iner: su, cam şişeye ulaşır.
+ *
+ * Varsayılan (JS yok, mobil, reduced-motion): başlık, iki şişe ve hacimler durağan, son hâliyle.
+ * Masaüstünde hareket serbestse sahne sabitlenir (CSS sticky):
+ * 750 ml şişe karanlıktan yükselir, yukarıdan inen ışık camdan geçer, zeminde kırılır;
+ * ardından 330 ml şişe yanına gelir.
+ *
+ * Görsel: `imageSrc` verilirse gerçek ürün görseli gösterilir; kodla üretilen şişelerin
+ * animasyonu yalnızca o çizim sayfadayken kurulur.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import GlassBottles from '@/components/visuals/GlassBottles.astro';
+
+interface Props {
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+const { imageSrc, imageAlt } = Astro.props;
+
+const sizes = [
+  { volume: '750 ml', text: 'Premium cam şişe' },
+  { volume: '330 ml', text: 'Premium cam şişe' },
+];
+---
+
+<section class="bottle" data-tone="deep" data-altitude="100" data-bottle-scene aria-labelledby="bottle-title">
+  <div class="bottle__stage">
+    <div class="container bottle__content">
+      <h2 id="bottle-title" class="bottle__title" data-bottle-title>Işığın camdan geçtiği an.</h2>
+      <dl class="bottle__sizes">
+        {
+          sizes.map((size) => (
+            <div class="bottle__size" data-bottle-size>
+              <dt class="numeric">{size.volume}</dt>
+              <dd>{size.text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <SceneVisual src={imageSrc} alt={imageAlt} ratio="1 / 1" class="bottle__visual">
+      <GlassBottles />
+    </SceneVisual>
+  </div>
+  <span class="bottle__end" data-altitude="0" aria-hidden="true"></span>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  registerScene(({ gsap, ScrollTrigger, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-bottle-scene]');
+    if (!section) return;
+
+    section.classList.add('is-pinned');
+    ScrollTrigger.refresh();
+
+    const q = <T extends Element>(selector: string) => section.querySelectorAll<T>(selector);
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: section, start: 'top top', end: 'bottom bottom', scrub: 1 },
+    });
+
+    tl.fromTo(q('[data-bottle-title]'), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.12 }, 0.02);
+
+    // Kodla üretilmiş şişeler sayfadaysa: yükseliş, ışık, parlama, kırılma.
+    if (section.querySelector('[data-bottle]')) {
+      tl.fromTo(q('[data-bottle="750"]'), { y: 140, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22 }, 0);
+      tl.fromTo(q('[data-shaft]'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.18);
+      tl.fromTo(q('[data-bottle="750"] [data-sweep]'), { x: -150 }, { x: 150, duration: 0.4 }, 0.22);
+      tl.fromTo(q('[data-bottle="750"] [data-caustic]'), { opacity: 0 }, { opacity: 1, duration: 0.25 }, 0.3);
+      tl.fromTo(q('[data-bottle="330"]'), { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.2 }, 0.58);
+      tl.fromTo(q('[data-bottle="330"] [data-sweep]'), { x: -150 }, { x: 150, duration: 0.3 }, 0.66);
+      tl.fromTo(q('[data-bottle="330"] [data-caustic]'), { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.7);
+    }
+
+    // Hacimler şişelerle birlikte belirir: önce 750 ml, sonra 330 ml.
+    const sizes = q('[data-bottle-size]');
+    tl.fromTo(sizes[0] ?? [], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.1 }, 0.36);
+    tl.fromTo(sizes[1] ?? [], { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.1 }, 0.72);
+    // Son kısım: sahne tamamlanmış hâliyle bir süre durur.
+    tl.to({}, { duration: 0.12 }, 0.88);
+
+    return () => {
+      tl.scrollTrigger?.kill();
+      section.classList.remove('is-pinned');
+    };
+  });
+</script>
+
+<style>
+  /* ── Varsayılan: durağan ───────────────────────────────── */
+  .bottle {
+    position: relative;
+    /* Üretim sahnesinin tonuyla devam eder; şişenin çevresi hafifçe aydınlanır. */
+    background:
+      radial-gradient(60% 55% at 62% 62%, #10394a 0%, transparent 70%),
+      var(--p-derin-koyu);
+    padding-block: var(--space-3xl) var(--space-2xl);
+  }
+
+  .bottle__stage {
+    display: grid;
+    gap: var(--space-xl);
+  }
+
+  .bottle__title {
+    font-size: var(--step-5);
+    font-weight: var(--weight-light);
+    line-height: var(--leading-tight);
+    letter-spacing: var(--tracking-display);
+    max-width: 14ch;
+  }
+
+  .bottle__sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l) var(--space-xl);
+    margin-top: var(--space-xl);
+  }
+
+  .bottle__size dt {
+    color: var(--color-heading);
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    letter-spacing: var(--tracking-heading);
+  }
+
+  .bottle__size dd {
+    margin-top: var(--space-3xs);
+    color: var(--color-text-muted);
+  }
+
+  .bottle :global(.bottle__visual) {
+    width: min(100%, 44rem);
+    margin-inline: auto;
+    background: transparent;
+  }
+
+  /* Geniş ekranda (sabitlenmese de) metin solda, şişeler sağda. */
+  @media (min-width: 64rem) {
+    .bottle__stage {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: center;
+      padding-inline-end: 6rem;
+    }
+
+    .bottle :global(.bottle__visual) {
+      width: 100%;
+    }
+  }
+
+  .bottle__end {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-end: 0;
+  }
+
+  /* ── Masaüstü, hareket serbest: sabitlenmiş sahne ──────── */
+  .bottle.is-pinned {
+    height: 300svh;
+    padding: 0;
+  }
+
+  .bottle.is-pinned .bottle__stage {
+    position: sticky;
+    inset-block-start: var(--header-height);
+    height: calc(100svh - var(--header-height));
+    overflow: hidden;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: center;
+    gap: 0;
+    /* Sağdaki rakım göstergesine yer bırakır. */
+    padding-inline-end: 6rem;
+  }
+
+  .bottle.is-pinned .bottle__content {
+    padding-inline-end: 0;
+  }
+
+  .bottle.is-pinned :global(.bottle__visual) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .bottle.is-pinned .bottle__end {
+    inset-block-end: calc(100svh - var(--header-height));
+  }
+</style>

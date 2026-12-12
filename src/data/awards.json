@@ -1,0 +1,39 @@
+[
+  {
+    "id": "itqi-2016",
+    "year": 2016,
+    "title": "Superior Taste Award",
+    "issuer": "International Taste Institute (iTQi)",
+    "location": "Brüksel",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=42"
+  },
+  {
+    "id": "itqi-2019",
+    "year": 2019,
+    "title": "Superior Taste Award",
+    "issuer": "International Taste Institute (iTQi)",
+    "location": "Brüksel",
+    "jury": "120 şef ve gurme",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=44"
+  },
+  {
+    "id": "itqi-2022",
+    "year": 2022,
+    "title": "Superior Taste Award",
+    "issuer": "International Taste Institute (iTQi)",
+    "location": "Brüksel",
+    "jury": "20 ülkeden 200 şef ve sommelier",
+    "criteria": "Lezzet, koku ve kalite üzerinden kör tadım",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=49"
+  },
+  {
+    "id": "itqi-2025",
+    "year": 2025,
+    "title": "Superior Taste Award",
+    "issuer": "International Taste Institute (iTQi)",
+    "location": "Brüksel",
+    "jury": "20 ülkeden 250 şef ve sommelier",
+    "criteria": "Lezzet, koku, kalite ve doku üzerinden kör tadım",
+    "newsUrl": "https://www.akdoruk.com.tr/tr/news.asp?akd=60"
+  }
+]

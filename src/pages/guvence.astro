@@ -1,0 +1,18 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import AwardTimeline from '@/components/assurance/AwardTimeline.astro';
+import CertificateShelf from '@/components/assurance/CertificateShelf.astro';
+import DocumentViewer from '@/components/ui/DocumentViewer.astro';
+---
+
+<BaseLayout
+  title="Güvence"
+  description="AKDORUK’un ödülleri, kalite ve gıda güvenliği belgeleri."
+  headerTone="deep"
+>
+  <PageHero title="Güvence" lead="Ödüllerimiz, kalite ve gıda güvenliği belgelerimiz." />
+  <AwardTimeline />
+  <CertificateShelf />
+  <DocumentViewer />
+</BaseLayout>

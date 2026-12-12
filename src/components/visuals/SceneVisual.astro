@@ -1,0 +1,76 @@
+---
+/**
+ * Değiştirilebilir sahne görseli.
+ *
+ * Bir sahnenin görseli iki yoldan gelebilir:
+ *  1. `src` verilirse gerçek fotoğraf ya da yapay zekâ görseli gösterilir.
+ *  2. `src` yoksa slot içindeki kodla üretilmiş görsel (SVG, Canvas, shader) gösterilir.
+ *
+ * Böylece ileride yalnızca `src` eklenerek kod üretimli görsel gerçeğiyle değişir;
+ * sahnenin yerleşimi ve animasyonu etkilenmez.
+ */
+interface Props {
+  /** /public altındaki görsel yolu. */
+  src?: string;
+  /** Görsel anlam taşıyorsa açıklaması; dekoratifse boş bırakın. */
+  alt?: string;
+  /**
+   * Yer ayırmak için en-boy oranı, ör. "16 / 9" (kayma olmasın diye).
+   * "fill" verilirse görsel, konumlandırılmış ebeveyninin tamamını kaplar.
+   */
+  ratio: string | 'fill';
+  /** İlk ekranda görünüyorsa true: tembel yükleme yapılmaz. */
+  priority?: boolean;
+  class?: string;
+}
+
+const { src, alt = '', ratio, priority = false, class: className } = Astro.props;
+const decorative = alt === '';
+const fill = ratio === 'fill';
+---
+
+<figure
+  class:list={['scene-visual', { 'scene-visual--fill': fill }, className]}
+  style={fill ? undefined : `--ratio: ${ratio}`}
+  aria-hidden={decorative ? 'true' : undefined}
+  data-visual-source={src ? 'image' : 'generated'}
+>
+  {
+    src ? (
+      <img
+        src={src}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchpriority={priority ? 'high' : 'auto'}
+        decoding="async"
+      />
+    ) : (
+      <slot />
+    )
+  }
+</figure>
+
+<style>
+  .scene-visual {
+    position: relative;
+    aspect-ratio: var(--ratio);
+    overflow: hidden;
+    background: var(--color-surface-sunken);
+  }
+
+  .scene-visual--fill {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+  }
+
+  .scene-visual > :global(img),
+  .scene-visual > :global(canvas),
+  .scene-visual > :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

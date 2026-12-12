@@ -1,0 +1,31 @@
+---
+/**
+ * Su yüzeyi görseli. SceneVisual içinde üretilmiş görsel olarak kullanılır;
+ * gerçek bir görsel geldiğinde SceneVisual'a `src` vermek yeterlidir.
+ */
+---
+
+<canvas class="water-surface" data-water-surface aria-hidden="true"></canvas>
+
+<script>
+  import { mountWaterSurface } from '@/lib/visuals/water-surface';
+  import { media } from '@/lib/motion';
+
+  const reducedMotion = window.matchMedia(media.reduced).matches;
+  const mobile = window.matchMedia(media.mobile).matches;
+
+  document.querySelectorAll<HTMLCanvasElement>('[data-water-surface]').forEach((canvas) => {
+    mountWaterSurface(canvas, { reducedMotion, mobile });
+  });
+</script>
+
+<style>
+  .water-surface {
+    opacity: 0;
+    transition: opacity var(--duration-scene) var(--ease-out);
+  }
+
+  .water-surface[data-ready] {
+    opacity: 1;
+  }
+</style>

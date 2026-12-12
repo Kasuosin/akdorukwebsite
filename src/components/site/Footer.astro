@@ -1,0 +1,70 @@
+---
+import { mainNav, secondaryNav, contact } from '@/lib/navigation';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer" data-tone="deep">
+  <div class="container site-footer__grid">
+    <div>
+      <p class="site-footer__brand">AKDORUK</p>
+      <p class="text-muted">Doğal Kaynak Suyu · Nazilli</p>
+    </div>
+
+    <nav aria-label="Alt menü">
+      <ul class="site-footer__list">
+        {[...mainNav, ...secondaryNav].map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <address class="site-footer__contact">
+      <p>{contact.company}</p>
+      <p class="text-muted">{contact.address}</p>
+      <p><a href={contact.phoneHref}>{contact.phone}</a></p>
+      <p><a href={`mailto:${contact.email}`}>{contact.email}</a></p>
+    </address>
+  </div>
+
+  <div class="container site-footer__legal">
+    <small class="text-muted">© {year} {contact.company} · AKSÜT GROUP</small>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--space-2xl) var(--space-l);
+  }
+
+  .site-footer__grid {
+    display: grid;
+    gap: var(--space-xl);
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+
+  .site-footer__brand {
+    font-size: var(--step-2);
+    font-weight: var(--weight-bold);
+    letter-spacing: 0.08em;
+  }
+
+  .site-footer__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .site-footer__contact {
+    font-style: normal;
+  }
+
+  .site-footer__contact p + p {
+    margin-top: var(--space-3xs);
+  }
+
+  .site-footer__legal {
+    margin-top: var(--space-2xl);
+    padding-top: var(--space-m);
+    border-top: var(--border-hairline);
+  }
+</style>

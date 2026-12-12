@@ -1,0 +1,94 @@
+---
+/**
+ * Kodla üretilmiş iniş manzarası: giderek koyulaşan sırtlar, sırt kenarlarında
+ * kontur gibi ince ışık çizgileri ve hepsinin önünden inen dere.
+ * Her katman data-depth taşır; parallax'ı sahne bileşeni kurar.
+ */
+import { descentLayers, descentStream, DESCENT_H, VIEW_W } from '@/lib/visuals/descent';
+
+interface Props {
+  seed?: number;
+}
+
+const { seed = 1200 } = Astro.props;
+const layers = descentLayers(seed);
+const stream = descentStream();
+const uid = `descent-${seed}`;
+---
+
+<svg
+  class="descent"
+  viewBox={`0 0 ${VIEW_W} ${DESCENT_H}`}
+  preserveAspectRatio="xMidYMin slice"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f4639"></stop>
+      <stop offset="0.5" stop-color="#16363c"></stop>
+      <stop offset="1" stop-color="#082129"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cfe2e4" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#cfe2e4" stop-opacity="1"></stop>
+      <stop offset="1" stop-color="#cfe2e4" stop-opacity="0"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect width={VIEW_W} height={DESCENT_H} fill={`url(#${uid}-bg)`}></rect>
+
+  {
+    layers.map((layer, i) => (
+      <g data-depth={layer.depth.toFixed(2)}>
+        <path d={layer.path} fill={layer.color} />
+        {/* Sırt kenarı: kontur çizgisi gibi ince bir ışık. */}
+        <path d={layer.path} class="descent__contour" />
+        {i % 4 === 2 && (
+          <rect
+            x="-240"
+            y={layer.heightAt(VIEW_W / 2) - 70}
+            width={VIEW_W + 480}
+            height="140"
+            fill={`url(#${uid}-mist)`}
+            opacity="0.06"
+          />
+        )}
+      </g>
+    ))
+  }
+
+  <g class="descent__stream">
+    <path d={stream} class="descent__stream-glow" pathLength="1"></path>
+    <path d={stream} class="descent__stream-line" pathLength="1"></path>
+  </g>
+</svg>
+
+<style>
+  .descent__contour {
+    fill: none;
+    stroke: #f7faf9;
+    stroke-opacity: 0.1;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .descent__stream-glow,
+  .descent__stream-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .descent__stream-glow {
+    stroke: #cfe2e4;
+    stroke-opacity: 0.18;
+    stroke-width: 14;
+  }
+
+  .descent__stream-line {
+    stroke: #e6f1f2;
+    stroke-opacity: 0.9;
+    stroke-width: 2.5;
+  }
+</style>

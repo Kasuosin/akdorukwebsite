@@ -1,0 +1,218 @@
+---
+/**
+ * Erişilebilir belge görüntüleyici: sayfada tek bir yerel <dialog>.
+ *
+ * Tetikleyici: href'i belgeyi gösteren ve `data-doc-trigger` taşıyan herhangi bir bağlantı.
+ *   <a href="/belgeler/x.pdf" data-doc-trigger data-doc-title="FSSC 22000">Belgeyi görüntüle</a>
+ * JS yoksa bağlantı belgeyi doğrudan açar.
+ *
+ * Erişilebilirlik: showModal() odağı içeride tutar ve sayfanın geri kalanını etkisizleştirir;
+ * Esc ve "Kapat" kapatır, arka plana tıklamak da kapatır; kapanınca odak tetikleyiciye döner.
+ */
+---
+
+<dialog class="doc-viewer" data-doc-viewer aria-labelledby="doc-viewer-title">
+  <div class="doc-viewer__bar">
+    <h2 id="doc-viewer-title" class="doc-viewer__title" data-doc-title></h2>
+    <a class="doc-viewer__open" data-doc-open href="#" target="_blank" rel="noopener">
+      Yeni sekmede aç<span class="sr-only"> (yeni sekmede açılır)</span>
+    </a>
+    <button class="doc-viewer__close" type="button" data-doc-close autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      <span class="sr-only">Kapat</span>
+    </button>
+  </div>
+  <div class="doc-viewer__body" data-doc-body></div>
+</dialog>
+
+<script>
+  import { documentKind } from '@/lib/format';
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-doc-viewer]');
+  const titleEl = dialog?.querySelector<HTMLElement>('[data-doc-title]');
+  const body = dialog?.querySelector<HTMLElement>('[data-doc-body]');
+  const openLink = dialog?.querySelector<HTMLAnchorElement>('[data-doc-open]');
+  let trigger: HTMLElement | null = null;
+
+  const render = (src: string, title: string) => {
+    if (!body) return;
+    body.replaceChildren();
+    if (documentKind(src) === 'pdf') {
+      const object = document.createElement('object');
+      object.data = src;
+      object.type = 'application/pdf';
+      object.className = 'doc-viewer__pdf';
+      object.setAttribute('aria-label', title);
+      // Tarayıcı PDF gösteremezse (ör. bazı mobil tarayıcılar) yedek bağlantı görünür.
+      const fallback = document.createElement('p');
+      fallback.className = 'doc-viewer__fallback';
+      const link = document.createElement('a');
+      link.href = src;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.textContent = 'Belgeyi açın';
+      fallback.append('Bu tarayıcı belgeyi burada gösteremiyor. ', link, '.');
+      object.append(fallback);
+      body.append(object);
+    } else {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = title;
+      img.className = 'doc-viewer__image';
+      body.append(img);
+    }
+  };
+
+  if (dialog && titleEl && openLink) {
+    document.addEventListener('click', (event) => {
+      const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[data-doc-trigger]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      trigger = link;
+      const title = link.dataset.docTitle || link.textContent?.trim() || 'Belge';
+      titleEl.textContent = title;
+      openLink.href = link.href;
+      render(link.getAttribute('href') ?? link.href, title);
+      dialog.showModal();
+    });
+
+    dialog.addEventListener('click', (event) => {
+      // Yalnızca arka plana (dialog kutusunun dışına) tıklanınca kapanır.
+      if (event.target === dialog) dialog.close();
+    });
+
+    dialog.querySelector('[data-doc-close]')?.addEventListener('click', () => dialog.close());
+
+    dialog.addEventListener('close', () => {
+      body?.replaceChildren();
+      trigger?.focus();
+      trigger = null;
+    });
+  }
+</script>
+
+<style>
+  .doc-viewer {
+    width: min(100vw - 2rem, 64rem);
+    height: min(100svh - 2rem, 56rem);
+    max-width: none;
+    max-height: none;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--p-isik);
+    color: var(--p-murekkep);
+    box-shadow: 0 24px 80px rgb(8 33 41 / 0.45);
+    overflow: hidden;
+  }
+
+  .doc-viewer[open] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    animation: doc-viewer-in var(--duration-base) var(--ease-out);
+  }
+
+  .doc-viewer::backdrop {
+    background: rgb(8 33 41 / 0.72);
+    backdrop-filter: blur(4px);
+  }
+
+  @keyframes doc-viewer-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  /* Görüntüleyici açıkken sayfa arkada kaymaz. */
+  :global(html:has(.doc-viewer[open])) {
+    overflow: hidden;
+  }
+
+  .doc-viewer__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-m);
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-m);
+    border-bottom: 1px solid color-mix(in oklab, var(--p-murekkep) 14%, transparent);
+  }
+
+  .doc-viewer__title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    letter-spacing: 0;
+    color: var(--p-derin);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .doc-viewer__open {
+    font-size: var(--step--1);
+    color: var(--p-derin);
+    white-space: nowrap;
+  }
+
+  .doc-viewer__close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-m);
+    color: var(--p-derin);
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+
+  .doc-viewer__close:hover {
+    background: color-mix(in oklab, var(--p-derin) 8%, transparent);
+  }
+
+  .doc-viewer__close svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+  }
+
+  .doc-viewer__body {
+    min-height: 0;
+    overflow: auto;
+    background: var(--p-kayac-derin);
+  }
+
+  .doc-viewer__body :global(.doc-viewer__image) {
+    width: 100%;
+    max-width: 52rem;
+    height: auto;
+    margin: var(--space-m) auto;
+    background: white;
+    box-shadow: 0 4px 24px rgb(8 33 41 / 0.12);
+  }
+
+  .doc-viewer__body :global(.doc-viewer__pdf) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .doc-viewer__body :global(.doc-viewer__fallback) {
+    padding: var(--space-l);
+  }
+
+  @media (max-width: 47.999rem) {
+    .doc-viewer {
+      width: 100vw;
+      height: 100svh;
+      border-radius: 0;
+    }
+
+    .doc-viewer__body :global(.doc-viewer__image) {
+      margin: 0 auto;
+    }
+  }
+</style>

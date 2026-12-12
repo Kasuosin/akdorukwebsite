@@ -1,0 +1,175 @@
+---
+/**
+ * Bölüm 0: Giriş.
+ * Durgun kaynak havuzu, "1600" ve ana başlık. Sayfa açılışında tek bir koreografi oynar
+ * (CSS ile, JavaScript beklemeden); masaüstünde sahneden çıkarken içerik yavaşça geri çekilir.
+ */
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import WaterSurface from '@/components/visuals/WaterSurface.astro';
+
+interface Props {
+  /** Gerçek bir görsel geldiğinde kodla üretilen su yüzeyinin yerini alır. */
+  imageSrc?: string;
+}
+
+const { imageSrc } = Astro.props;
+---
+
+<section class="intro" data-tone="deep" data-altitude="1600" data-intro aria-labelledby="intro-title">
+  <SceneVisual src={imageSrc} ratio="fill" priority class="intro__visual">
+    <WaterSurface />
+  </SceneVisual>
+  <div class="intro__shade" aria-hidden="true"></div>
+
+  <div class="container intro__content" data-intro-content>
+    <p class="intro__altitude" aria-hidden="true">
+      <span class="intro__number numeric">1600</span><span class="intro__unit">m</span>
+    </p>
+    <h1 id="intro-title" class="intro__title">Yayladan şişeye.</h1>
+    <p class="intro__lead">
+      AKDORUK Doğal Kaynak Suyu, Nazilli’nin 1600 metre rakımlı yaylalarından gelir.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { registerScene } from '@/lib/motion';
+
+  // Yalnızca masaüstünde ve hareket serbestken: sahneden çıkarken içerik geri çekilir,
+  // su yüzeyi hafifçe yaklaşır. Mobilde ve reduced-motion'da hiçbir şey kurulmaz.
+  registerScene(({ gsap, isDesktop }) => {
+    if (!isDesktop) return;
+    const section = document.querySelector<HTMLElement>('[data-intro]');
+    if (!section) return;
+
+    const tl = gsap.timeline({
+      scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: 0.8 },
+    });
+    tl.to(section.querySelector('[data-intro-content]'), { yPercent: -18, opacity: 0.15, ease: 'none' }, 0);
+    tl.to(section.querySelector('.intro__visual'), { scale: 1.06, ease: 'none' }, 0);
+
+    return () => tl.scrollTrigger?.kill();
+  });
+</script>
+
+<style>
+  .intro {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: calc(100svh - var(--header-height));
+    overflow: hidden;
+  }
+
+  /* WebGL yokken ya da ilk boyamada görünen zemin: aynı derinlik yönü. */
+  .intro :global(.intro__visual) {
+    z-index: -2;
+    background:
+      radial-gradient(120% 90% at 70% 20%, #134654 0%, transparent 60%),
+      linear-gradient(200deg, var(--p-derin) 0%, var(--p-derin-koyu) 75%);
+    transform-origin: 60% 40%;
+  }
+
+  /* Metnin durduğu sol altı koyulaştırır; kontrast her karede korunur. */
+  .intro__shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to top, color-mix(in oklab, var(--p-derin-koyu) 85%, transparent) 0%, transparent 55%),
+      linear-gradient(to right, color-mix(in oklab, var(--p-derin-koyu) 55%, transparent) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .intro__content {
+    padding-block: var(--space-2xl) var(--space-xl);
+  }
+
+  .intro__altitude {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.06em;
+    max-width: none;
+    overflow: hidden;
+    padding-bottom: 0.04em;
+    color: var(--color-heading);
+    font-size: clamp(6rem, 3rem + 14vw, 15rem);
+    font-weight: 300;
+    line-height: 0.86;
+    letter-spacing: -0.055em;
+  }
+
+  .intro__unit {
+    margin-top: 0.12em;
+    font-size: 0.16em;
+    font-weight: var(--weight-regular);
+    letter-spacing: 0;
+    color: var(--color-text-muted);
+  }
+
+  .intro__title {
+    margin-top: var(--space-l);
+    font-size: var(--step-4);
+    font-weight: var(--weight-regular);
+  }
+
+  .intro__lead {
+    margin-top: var(--space-s);
+    max-width: var(--measure-narrow);
+    font-size: var(--step-1);
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  /* Açılış koreografisi: rakam maskeden yükselir, ardından başlık ve metin gelir. */
+  @media (prefers-reduced-motion: no-preference) {
+    .intro__number,
+    .intro__unit {
+      display: inline-block;
+      animation: intro-rise 1400ms var(--ease-out) 200ms both;
+    }
+
+    .intro__unit {
+      animation-delay: 420ms;
+    }
+
+    .intro__title {
+      animation: intro-fade 1000ms var(--ease-out) 900ms both;
+    }
+
+    .intro__lead {
+      animation: intro-fade 1000ms var(--ease-out) 1100ms both;
+    }
+  }
+
+  @keyframes intro-rise {
+    from {
+      transform: translateY(105%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes intro-fade {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 47.999rem) {
+    .intro__content {
+      padding-block: var(--space-xl) var(--space-l);
+    }
+
+    .intro__title {
+      margin-top: var(--space-m);
+    }
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import IntroScene from '@/components/story/IntroScene.astro';
+import SourceScene from '@/components/story/SourceScene.astro';
+import JourneyScene from '@/components/story/JourneyScene.astro';
+import ProductionScene from '@/components/story/ProductionScene.astro';
+import BottleScene from '@/components/story/BottleScene.astro';
+import ProductFamily from '@/components/story/ProductFamily.astro';
+import AwardTimeline from '@/components/assurance/AwardTimeline.astro';
+import CertificateShelf from '@/components/assurance/CertificateShelf.astro';
+import ResponsibilitySection from '@/components/story/ResponsibilitySection.astro';
+import ClosingSection from '@/components/story/ClosingSection.astro';
+import Altimeter from '@/components/story/Altimeter.astro';
+import DocumentViewer from '@/components/ui/DocumentViewer.astro';
+---
+
+<BaseLayout title="AKDORUK" headerTone="deep">
+  <Altimeter />
+  <IntroScene />
+  <SourceScene />
+  <JourneyScene />
+  <ProductionScene />
+  <BottleScene />
+  <ProductFamily />
+  <div id="guvence">
+    <AwardTimeline />
+    <CertificateShelf />
+  </div>
+  <ResponsibilitySection />
+  <ClosingSection />
+  <DocumentViewer />
+</BaseLayout>

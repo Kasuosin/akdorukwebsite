@@ -1,0 +1,152 @@
+---
+/**
+ * Haber arşivi: `news` koleksiyonu, en yeniden eskiye, yıllara göre gruplu.
+ * Kapak görseli olan haberde görsel gösterilir; olmayan haber sade bir satırdır.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import { formatDate } from '@/lib/format';
+
+const news = (await getCollection('news')).sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+
+const byYear = news.reduce<Map<number, typeof news>>((map, item) => {
+  const year = item.data.date.getUTCFullYear();
+  map.set(year, [...(map.get(year) ?? []), item]);
+  return map;
+}, new Map());
+---
+
+<BaseLayout title="Haberler" description="AKDORUK’tan haberler." headerTone="deep">
+  <PageHero title="Haberler" lead="Ödüllerimiz, tesisimiz ve bölgemizden gelişmeler." />
+
+  <section class="news" aria-label="Haber arşivi">
+    <div class="container">
+      {
+        [...byYear].map(([year, items]) => (
+          <section class="news__year" aria-labelledby={`news-${year}`}>
+            <h2 class="news__year-title numeric" id={`news-${year}`}>
+              {year}
+            </h2>
+            <ol class="news__list">
+              {items.map((item) => (
+                <li class="news__item">
+                  <article>
+                    <time class="news__date" datetime={item.data.date.toISOString().slice(0, 10)}>
+                      {formatDate(item.data.date.toISOString().slice(0, 10))}
+                    </time>
+                    <h3 class="news__title">
+                      <a href={`/haberler/${item.id}`}>{item.data.title}</a>
+                    </h3>
+                    {item.data.summary && <p class="news__summary">{item.data.summary}</p>}
+                    {item.data.owner === 'group' && <p class="news__owner">Aksüt Group</p>}
+                  </article>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .news {
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  .news__year + .news__year {
+    margin-top: var(--space-2xl);
+  }
+
+  .news__year-title {
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    color: var(--color-text-muted);
+  }
+
+  .news__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-m);
+  }
+
+  .news__item {
+    max-width: none;
+    border-top: var(--border-hairline);
+  }
+
+  .news__item article {
+    position: relative;
+    display: grid;
+    gap: var(--space-2xs);
+    padding-block: var(--space-m);
+  }
+
+  .news__date {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  .news__title {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+    max-width: 40ch;
+  }
+
+  .news__title a {
+    color: inherit;
+    text-decoration-color: transparent;
+  }
+
+  /* Bağlantı tüm satırı kaplar. */
+  .news__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .news__item:hover .news__title a,
+  .news__title a:focus-visible {
+    text-decoration-color: currentColor;
+  }
+
+  .news__summary {
+    color: var(--color-text-muted);
+  }
+
+  .news__owner {
+    justify-self: start;
+    padding: 0.1em 0.6em;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-round);
+    font-size: var(--step--1);
+  }
+
+  @media (min-width: 64rem) {
+    .news__year {
+      display: grid;
+      grid-template-columns: 10rem minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+
+    .news__list {
+      margin-top: 0;
+    }
+
+    .news__item article {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      column-gap: var(--space-l);
+    }
+
+    .news__item article > :not(.news__date) {
+      grid-column: 2;
+    }
+
+    .news__date {
+      grid-row: 1;
+      padding-top: 0.35em;
+    }
+  }
+</style>

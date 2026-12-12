@@ -1,0 +1,50 @@
+---
+import '@fontsource-variable/schibsted-grotesk/wght.css';
+import '@/styles/tokens.css';
+import '@/styles/base.css';
+import '@/styles/typography.css';
+
+import Header from '@/components/site/Header.astro';
+import Footer from '@/components/site/Footer.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** Arama motorlarından gizlenecek sayfalar (ör. token önizlemesi). */
+  noindex?: boolean;
+  /** Sayfa koyu bir sahneyle açılıyorsa üst menü de o tona uyar. */
+  headerTone?: 'deep' | 'yayla';
+}
+
+const {
+  title,
+  description = 'Nazilli’nin 1600 metre rakımlı yaylalarından AKDORUK Doğal Kaynak Suyu.',
+  noindex = false,
+  headerTone,
+} = Astro.props;
+
+const pageTitle = title === 'AKDORUK' ? 'AKDORUK Doğal Kaynak Suyu' : `${title} · AKDORUK`;
+---
+
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#0e3440" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- JS çalışıyorsa ilk boyamadan önce işaretlenir: mobil menü düğmesi kaymadan görünür. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+  </head>
+  <body>
+    <a class="skip-link" href="#icerik">İçeriğe geç</a>
+    <Header tone={headerTone} />
+    <main id="icerik" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

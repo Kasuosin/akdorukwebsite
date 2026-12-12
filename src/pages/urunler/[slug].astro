@@ -1,0 +1,210 @@
+---
+/**
+ * Ürün sayfası şablonu: `products` koleksiyonundaki her ürün için bir sayfa üretilir.
+ * Görsel: ürün verisinde `image` varsa gerçek fotoğraf, yoksa kodla üretilmiş silüet.
+ */
+import type { GetStaticPaths } from 'astro';
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/site/PageHero.astro';
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import ProductVisual from '@/components/visuals/ProductVisual.astro';
+import ClosingSection from '@/components/story/ClosingSection.astro';
+import { joinList } from '@/lib/format';
+
+export const getStaticPaths = (async () => {
+  const products = (await getCollection('products')).sort((a, b) => a.data.order - b.data.order);
+  return products.map((product) => ({
+    params: { slug: product.data.slug },
+    props: { product: product.data, others: products.filter((p) => p.id !== product.id).map((p) => p.data) },
+  }));
+}) satisfies GetStaticPaths;
+
+const { product, others } = Astro.props;
+
+---
+
+<BaseLayout title={product.name} description={product.summary} headerTone="deep">
+  <PageHero title={product.name} lead={product.summary} crumbs={[{ label: 'Ürünler', href: '/urunler' }]} />
+
+  <section class="product" aria-labelledby="product-specs">
+    <div class="container product__inner">
+      <SceneVisual
+        src={product.image}
+        alt={product.image ? product.name : ''}
+        ratio="4 / 5"
+        priority
+        class="product__visual"
+      >
+        <ProductVisual kind={product.slug} />
+      </SceneVisual>
+
+      <div class="product__specs">
+        <h2 id="product-specs" class="product__title">Ürün bilgileri</h2>
+        <dl class="product__list">
+          <div>
+            <dt>{product.volumes.length > 1 ? 'Hacimler' : 'Hacim'}</dt>
+            <dd>{joinList(product.volumes)}</dd>
+          </div>
+          <div>
+            <dt>Ambalaj</dt>
+            <dd>{product.material}</dd>
+          </div>
+          <div>
+            <dt>Kaynak</dt>
+            <dd>Nazilli, 1600 metre rakımlı yaylalar</dd>
+          </div>
+        </dl>
+        <p class="product__more">
+          Kalite ve gıda güvenliği belgelerimizi <a href="/guvence">Güvence</a> sayfasında görebilirsiniz.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="others" aria-labelledby="others-title">
+    <div class="container">
+      <h2 id="others-title" class="others__title">Diğer ürünler</h2>
+      <ul class="others__list">
+        {
+          others.map((other) => (
+            <li>
+              <a class="others__card" href={`/urunler/${other.slug}`}>
+                <SceneVisual src={other.image} alt="" ratio="1 / 1" class="others__visual">
+                  <ProductVisual kind={other.slug} />
+                </SceneVisual>
+                <span class="others__name">{other.name}</span>
+                <span class="others__volumes">{joinList(other.volumes)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <ClosingSection />
+</BaseLayout>
+
+<style>
+  .product {
+    padding-block: var(--space-2xl);
+  }
+
+  .product__inner {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .product :global(.product__visual) {
+    width: min(100%, 28rem);
+    background: var(--p-isik);
+    border: var(--border-hairline);
+  }
+
+  .product__title {
+    font-size: var(--step-3);
+  }
+
+  .product__list {
+    margin-top: var(--space-l);
+    display: grid;
+    border-top: var(--border-hairline);
+  }
+
+  .product__list div {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: var(--space-s);
+    padding-block: var(--space-s);
+    border-bottom: var(--border-hairline);
+  }
+
+  .product__list dt {
+    color: var(--color-text-muted);
+  }
+
+  .product__list dd {
+    color: var(--color-heading);
+    font-size: var(--step-1);
+  }
+
+  .product__more {
+    margin-top: var(--space-l);
+    color: var(--color-text-muted);
+  }
+
+  .others {
+    padding-block: var(--space-2xl) var(--space-3xl);
+    border-top: var(--border-hairline);
+  }
+
+  .others__title {
+    font-size: var(--step-3);
+  }
+
+  .others__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-l);
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-l);
+  }
+
+  .others__list li {
+    max-width: none;
+  }
+
+  .others__card {
+    display: grid;
+    gap: var(--space-3xs);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .others :global(.others__visual) {
+    margin-bottom: var(--space-xs);
+    background: var(--p-isik);
+    border: var(--border-hairline);
+  }
+
+  .others :global(.others__visual > svg) {
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  .others__card:hover :global(.others__visual > svg),
+  .others__card:focus-visible :global(.others__visual > svg) {
+    transform: translateY(-6px);
+  }
+
+  .others__name {
+    color: var(--color-heading);
+    font-size: var(--step-1);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--duration-fast) var(--ease-out);
+  }
+
+  .others__card:hover .others__name {
+    text-decoration-color: currentColor;
+  }
+
+  .others__volumes {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+  }
+
+  @media (min-width: 64rem) {
+    .product__inner {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      gap: var(--space-2xl);
+    }
+
+    .product :global(.product__visual) {
+      width: 100%;
+    }
+  }
+</style>

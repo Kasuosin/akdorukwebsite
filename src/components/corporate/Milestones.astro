@@ -1,0 +1,97 @@
+---
+/**
+ * Kronoloji: `milestones` koleksiyonundan, tarih sırasıyla.
+ * Gerçek bir sıra olduğu için dikey bir zaman çizgisi olarak gösterilir.
+ */
+import { getCollection } from 'astro:content';
+import { formatPartialDate } from '@/lib/format';
+
+interface Props {
+  title?: string;
+}
+
+const { title = 'Kronoloji' } = Astro.props;
+const milestones = (await getCollection('milestones'))
+  .map((m) => m.data)
+  .sort((a, b) => a.date.localeCompare(b.date));
+---
+
+<section class="milestones" aria-labelledby="milestones-title">
+  <div class="container">
+    <h2 id="milestones-title" class="milestones__title">{title}</h2>
+    <ol class="milestones__list">
+      {
+        milestones.map((m) => (
+          <li class="milestones__item">
+            <time class="milestones__date" datetime={m.date}>
+              {formatPartialDate(m.date)}
+            </time>
+            <div class="milestones__body">
+              <h3>{m.title}</h3>
+              {m.text && <p>{m.text}</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .milestones {
+    padding-block: var(--space-3xl);
+  }
+
+  .milestones__title {
+    font-size: var(--step-4);
+  }
+
+  .milestones__list {
+    list-style: none;
+    padding: 0;
+    margin-top: var(--space-2xl);
+    border-inline-start: 1px solid var(--color-line-strong);
+  }
+
+  .milestones__item {
+    position: relative;
+    max-width: none;
+    display: grid;
+    gap: var(--space-2xs);
+    padding: 0 0 var(--space-xl) var(--space-l);
+  }
+
+  .milestones__item::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -5px;
+    inset-block-start: 0.45em;
+    width: 9px;
+    height: 9px;
+    border-radius: var(--radius-round);
+    background: var(--color-heading);
+  }
+
+  .milestones__date {
+    color: var(--color-text-muted);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+  }
+
+  .milestones__body h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+  }
+
+  .milestones__body p {
+    margin-top: var(--space-3xs);
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .milestones__item {
+      grid-template-columns: 11rem minmax(0, 1fr);
+      gap: var(--space-l);
+    }
+  }
+</style>

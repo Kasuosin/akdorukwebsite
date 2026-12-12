@@ -1,0 +1,105 @@
+---
+/**
+ * Kodla üretilmiş yayla manzarası: gökyüzü, beş sırt, sis bantları ve kaynaktan inen dere.
+ * Her katman data-depth taşır; parallax'ı sahne bileşeni kurar.
+ * SceneVisual içinde üretilmiş görsel olarak kullanılır.
+ */
+import { plateauLayers, streamPath, VIEW_H, VIEW_W } from '@/lib/visuals/plateau';
+
+interface Props {
+  seed?: number;
+}
+
+const { seed = 1600 } = Astro.props;
+const layers = plateauLayers(seed);
+const near = layers.at(-1)!;
+const stream = streamPath(layers[3]!);
+// Sis bantları uzak sırtların eteklerinde durur.
+const mists = layers.slice(0, 3).map((layer, i) => ({
+  y: layer.heightAt(VIEW_W / 2) - 10,
+  depth: layer.depth,
+  opacity: 0.42 - i * 0.1,
+}));
+const uid = `plateau-${seed}`;
+---
+
+<svg
+  class="plateau"
+  viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+  preserveAspectRatio="xMidYMax slice"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4e6e3"></stop>
+      <stop offset="0.55" stop-color="#dfe7e6"></stop>
+      <stop offset="1" stop-color="#cfe0e1"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-mist`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7faf9" stop-opacity="0"></stop>
+      <stop offset="0.5" stop-color="#f7faf9" stop-opacity="1"></stop>
+      <stop offset="1" stop-color="#f7faf9" stop-opacity="0"></stop>
+    </linearGradient>
+    <linearGradient id={`${uid}-shade`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"></stop>
+      <stop offset="1" stop-color="#0e1f18" stop-opacity="0.35"></stop>
+    </linearGradient>
+  </defs>
+
+  <rect width={VIEW_W} height={VIEW_H} fill={`url(#${uid}-sky)`}></rect>
+
+  {
+    layers.map((layer, i) => (
+      <>
+        <g data-depth={layer.depth}>
+          <path d={layer.path} fill={layer.color} />
+          {/* Orta sırtların eteği hafifçe koyulaşır: hacim hissi. En yakın sırt düz kalır; Yolculuk sahnesi aynı renkle başlar. */}
+          {layer.depth >= 0.5 && layer.depth < 1 && <path d={layer.path} fill={`url(#${uid}-shade)`} />}
+        </g>
+        {mists[i] && (
+          <g data-depth={mists[i].depth} data-mist>
+            <rect
+              x="-240"
+              y={mists[i].y}
+              width={VIEW_W + 480}
+              height="120"
+              fill={`url(#${uid}-mist)`}
+              opacity={mists[i].opacity}
+            />
+          </g>
+        )}
+      </>
+    ))
+  }
+
+  <g data-depth={near.depth} class="plateau__stream">
+    <path d={stream.d} class="plateau__stream-glow" pathLength="1"></path>
+    <path d={stream.d} class="plateau__stream-line" pathLength="1" data-stream></path>
+    <circle cx={stream.start.x} cy={stream.start.y} r="4" class="plateau__spring"></circle>
+  </g>
+</svg>
+
+<style>
+  .plateau__stream-glow,
+  .plateau__stream-line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .plateau__stream-glow {
+    stroke: #cfe2e4;
+    stroke-opacity: 0.28;
+    stroke-width: 10;
+  }
+
+  .plateau__stream-line {
+    stroke: #e6f1f2;
+    stroke-width: 2.5;
+  }
+
+  .plateau__spring {
+    fill: #f7faf9;
+  }
+</style>

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cam-sise",
+    "name": "Cam Şişe",
+    "slug": "cam-sise",
+    "order": 1,
+    "material": "Cam",
+    "volumes": ["330 ml", "750 ml"],
+    "summary": "Sofralar ve özel anlar için premium cam şişe."
+  },
+  {
+    "id": "cam-damacana",
+    "name": "Cam Damacana",
+    "slug": "cam-damacana",
+    "order": 2,
+    "material": "Cam",
+    "volumes": ["15 L"],
+    "summary": "Evde ve ofiste camın saflığıyla, yeni nesil damacana."
+  },
+  {
+    "id": "damacana",
+    "name": "Damacana",
+    "slug": "damacana",
+    "order": 3,
+    "material": "Polikarbonat",
+    "volumes": ["19 L"],
+    "summary": "Günlük kullanım için klasik 19 litrelik damacana."
+  },
+  {
+    "id": "bardak-su",
+    "name": "Bardak Su",
+    "slug": "bardak-su",
+    "order": 4,
+    "material": "PET",
+    "volumes": ["110 ml", "180 ml", "200 ml", "250 ml"],
+    "summary": "Tek kullanımlık, pratik bardak su."
+  }
+]

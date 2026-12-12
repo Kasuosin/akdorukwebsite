@@ -1,0 +1,204 @@
+---
+/**
+ * Geliştirme önizlemesi: token'ları ve içerik koleksiyonlarının yüklendiğini gösterir.
+ * Arama motorlarına kapalıdır; yayına çıkmadan önce kaldırılabilir.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const colors = [
+  { name: 'Kayaç', token: '--p-kayac', hex: '#E4E6E3', role: 'Ana zemin' },
+  { name: 'Derin', token: '--p-derin', hex: '#0E3440', role: 'Kaynak sahneleri, başlıklar' },
+  { name: 'Buz', token: '--p-buz', hex: '#CFE2E4', role: 'Cam yansıması, koyu zeminde odak' },
+  { name: 'Yayla', token: '--p-yayla', hex: '#3D5646', role: 'Doğa ve sorumluluk' },
+  { name: 'Mürekkep', token: '--p-murekkep', hex: '#15242B', role: 'Gövde metni' },
+  { name: 'Işık', token: '--p-isik', hex: '#F7FAF9', role: 'Koyu zeminde metin' },
+];
+
+const scale = [
+  { token: '--step-hero', sample: '1600' },
+  { token: '--step-5', sample: 'Yayladan şişeye' },
+  { token: '--step-4', sample: 'Dört kez, kör tadımda' },
+  { token: '--step-3', sample: 'Kaynaktan şişeye güvence' },
+  { token: '--step-2', sample: 'Filtrasyon ve ozonlama' },
+  { token: '--step-1', sample: 'Işığın camdan geçtiği an' },
+  { token: '--step-0', sample: 'Gövde metni: ğüşıöç İĞÜŞÖÇ, 330 ml ve 750 ml cam şişe.' },
+  { token: '--step--1', sample: 'Küçük metin ve künye bilgisi' },
+];
+
+const tones = [
+  { tone: undefined, label: 'Açık (varsayılan)' },
+  { tone: 'deep', label: 'Derin' },
+  { tone: 'yayla', label: 'Yayla' },
+];
+
+const [awards, certificates, products, milestones, initiatives, news] = await Promise.all([
+  getCollection('awards'),
+  getCollection('certificates'),
+  getCollection('products'),
+  getCollection('milestones'),
+  getCollection('initiatives'),
+  getCollection('news'),
+]);
+
+const counts = [
+  { label: 'Ödül', count: awards.length },
+  { label: 'Belge', count: certificates.length },
+  { label: 'Ürün', count: products.length },
+  { label: 'Kronoloji', count: milestones.length },
+  { label: 'Kurumsal etkinlik', count: initiatives.length },
+  { label: 'Haber', count: news.length },
+];
+---
+
+<BaseLayout title="Tasarım token’ları" noindex>
+  <div class="container preview">
+    <h1>Tasarım token’ları</h1>
+    <p class="text-lead text-muted">Renk, tipografi ve ton önizlemesi. Bu sayfa yayına alınmaz.</p>
+
+    <section aria-labelledby="renkler">
+      <h2 id="renkler">Renkler</h2>
+      <ul class="swatches">
+        {
+          colors.map((c) => (
+            <li>
+              <span class="swatch" style={`background: var(${c.token})`} />
+              <strong>{c.name}</strong>
+              <span class="text-small text-muted numeric">{c.hex}</span>
+              <span class="text-small">{c.role}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section aria-labelledby="tipografi">
+      <h2 id="tipografi">Tipografi</h2>
+      <p class="text-muted">Schibsted Grotesk, değişken ağırlık. Akışkan ölçek, oran yaklaşık 1.25.</p>
+      <dl class="scale">
+        {
+          scale.map((s) => (
+            <div>
+              <dt class="text-small text-muted">{s.token}</dt>
+              <dd style={`font-size: var(${s.token})`} class:list={{ 'text-hero': s.token === '--step-hero' }}>
+                {s.sample}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section aria-labelledby="tonlar">
+      <h2 id="tonlar">Sahne tonları</h2>
+      <div class="tones">
+        {
+          tones.map((t) => (
+            <div class="tone" data-tone={t.tone}>
+              <p class="text-small text-muted">{t.label}</p>
+              <h3>Kaynaktan şişeye</h3>
+              <p>
+                Metin, ikincil metin ve <a href="#tonlar">bağlantı</a> aynı anlamsal token’larla her tonda
+                okunaklı kalır.
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section aria-labelledby="icerik-verisi">
+      <h2 id="icerik-verisi">İçerik koleksiyonları</h2>
+      <ul class="counts">
+        {
+          counts.map((c) => (
+            <li>
+              <span class="numeric">{c.count}</span> {c.label}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .preview {
+    padding-block: var(--space-2xl);
+  }
+
+  .preview > * + * {
+    margin-top: var(--space-m);
+  }
+
+  section {
+    margin-top: var(--space-2xl);
+  }
+
+  section > h2 {
+    font-size: var(--step-3);
+    margin-bottom: var(--space-m);
+  }
+
+  .swatches {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-m);
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  }
+
+  .swatches li {
+    display: grid;
+    gap: var(--space-3xs);
+  }
+
+  .swatch {
+    display: block;
+    aspect-ratio: 4 / 3;
+    border: var(--border-hairline);
+    margin-bottom: var(--space-2xs);
+  }
+
+  .scale > div {
+    padding-block: var(--space-m);
+    border-top: var(--border-hairline);
+  }
+
+  .scale dd {
+    max-width: none;
+    color: var(--color-heading);
+    font-weight: var(--weight-light);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-heading);
+  }
+
+  .tones {
+    display: grid;
+    gap: var(--space-m);
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+
+  .tone {
+    padding: var(--space-l);
+    border: var(--border-hairline);
+  }
+
+  .tone > * + * {
+    margin-top: var(--space-s);
+  }
+
+  .counts {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-l);
+  }
+
+  .counts .numeric {
+    font-size: var(--step-3);
+    font-weight: var(--weight-light);
+    color: var(--color-heading);
+  }
+</style>

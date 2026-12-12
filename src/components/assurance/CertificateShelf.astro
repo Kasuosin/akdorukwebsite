@@ -1,0 +1,244 @@
+---
+/**
+ * Bölüm 6, ikinci perde: belge rafı.
+ * Veriler `certificates` koleksiyonundan gelir; gruplara ayrılır, `order` ile sıralanır.
+ * Yalnızca dolu alanlar gösterilir: belge dosyası varsa "Belgeyi görüntüle",
+ * küçük resim varsa gerçek belge, yoksa kodla üretilmiş belge kâğıdı.
+ *
+ * Fareyle kullanılan ekranlarda belgeler rafta hafif açılı durur; üzerine gelince ya da
+ * klavyeyle odaklanınca düzleşir. Dokunmatik ekranda ve reduced-motion'da düz durur.
+ */
+import { getCollection } from 'astro:content';
+import DocumentGlyph from '@/components/visuals/DocumentGlyph.astro';
+import { formatDate } from '@/lib/format';
+
+const groups = [
+  { id: 'gida-guvenligi', label: 'Gıda güvenliği' },
+  { id: 'yonetim-sistemleri', label: 'Yönetim sistemleri' },
+  { id: 'etik-cevre', label: 'Etik ve çevre' },
+  { id: 'yasal-urun', label: 'Yasal belgeler' },
+] as const;
+
+const certificates = (await getCollection('certificates'))
+  .map((c) => c.data)
+  .sort((a, b) => a.order - b.order);
+
+const shelves = groups
+  .map((group) => ({ ...group, items: certificates.filter((c) => c.group === group.id) }))
+  .filter((group) => group.items.length > 0);
+---
+
+<section class="shelf" data-shelf aria-labelledby="shelf-title">
+  <div class="container shelf__inner">
+    <h2 id="shelf-title" class="shelf__title">Kaynaktan şişeye güvence.</h2>
+
+    {
+      shelves.map((shelf) => (
+        <div class="shelf__group">
+          <h3 class="shelf__label" id={`shelf-${shelf.id}`}>
+            {shelf.label}
+          </h3>
+          <ul class="shelf__row" aria-labelledby={`shelf-${shelf.id}`}>
+            {shelf.items.map((cert) => (
+              <li class="shelf__item">
+                <article class="shelf__card">
+                  <div class="shelf__doc" aria-hidden="true">
+                    {cert.thumbnail ? (
+                      <img src={cert.thumbnail} alt="" loading="lazy" decoding="async" width="480" height="640" />
+                    ) : (
+                      <DocumentGlyph name={cert.name} />
+                    )}
+                  </div>
+
+                  <h4 class="shelf__name">{cert.name}</h4>
+                  {cert.fullName && <p class="shelf__full">{cert.fullName}</p>}
+                  <p class="shelf__summary">{cert.summary}</p>
+
+                  {(cert.issuer || cert.scope || cert.certificateNo || cert.issuedAt || cert.validUntil) && (
+                    <dl class="shelf__meta">
+                      {cert.issuer && (
+                        <div>
+                          <dt>Veren kurum</dt>
+                          <dd>{cert.issuer}</dd>
+                        </div>
+                      )}
+                      {cert.scope && (
+                        <div>
+                          <dt>Kapsam</dt>
+                          <dd>{cert.scope}</dd>
+                        </div>
+                      )}
+                      {cert.certificateNo && (
+                        <div>
+                          <dt>Belge no</dt>
+                          <dd class="numeric">{cert.certificateNo}</dd>
+                        </div>
+                      )}
+                      {cert.issuedAt && (
+                        <div>
+                          <dt>Tarih</dt>
+                          <dd>
+                            <time datetime={cert.issuedAt}>{formatDate(cert.issuedAt)}</time>
+                          </dd>
+                        </div>
+                      )}
+                      {cert.validUntil && (
+                        <div>
+                          <dt>Geçerlilik sonu</dt>
+                          <dd>
+                            <time datetime={cert.validUntil}>{formatDate(cert.validUntil)}</time>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  )}
+
+                  {cert.document && (
+                    <a class="shelf__open" href={cert.document} data-doc-trigger data-doc-title={cert.name}>
+                      Belgeyi görüntüle<span class="sr-only">: {cert.name}</span>
+                    </a>
+                  )}
+                </article>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .shelf {
+    background: var(--color-bg);
+    padding-block: var(--space-3xl);
+  }
+
+  .shelf__title {
+    font-size: var(--step-4);
+  }
+
+  .shelf__group {
+    margin-top: var(--space-2xl);
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .shelf__label {
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    letter-spacing: 0;
+  }
+
+  .shelf__row {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-xl) var(--space-l);
+  }
+
+  .shelf__item {
+    max-width: none;
+  }
+
+  .shelf__card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2xs);
+  }
+
+  /* Raf: belgeler bir rafın üzerinde durur. */
+  .shelf__doc {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    margin-bottom: var(--space-s);
+    border-bottom: 1px solid var(--color-line-strong);
+    perspective: 900px;
+  }
+
+  .shelf__doc::after {
+    content: '';
+    position: absolute;
+    inset-inline: 12%;
+    inset-block-end: -6px;
+    height: 6px;
+    background: radial-gradient(closest-side, rgb(21 36 43 / 0.18), transparent);
+  }
+
+  /* Belge rafın üzerinde ortalanır; yüksekliği raf kutusuna göre sabittir. */
+  .shelf__doc > :global(img),
+  .shelf__doc > :global(svg) {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: auto;
+    height: 88%;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: top;
+    background: white;
+    box-shadow: 0 2px 10px rgb(21 36 43 / 0.12);
+    transform-origin: bottom center;
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .shelf__doc > :global(img),
+    .shelf__doc > :global(svg) {
+      transform: rotateX(8deg) rotateY(-16deg);
+    }
+
+    .shelf__card:hover .shelf__doc > :global(*),
+    .shelf__card:focus-within .shelf__doc > :global(*) {
+      transform: none;
+    }
+  }
+
+  .shelf__name {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+  }
+
+  .shelf__full {
+    color: var(--color-heading);
+    font-size: var(--step--1);
+    font-weight: var(--weight-medium);
+  }
+
+  .shelf__summary {
+    color: var(--color-text-muted);
+  }
+
+  .shelf__meta {
+    margin-top: var(--space-xs);
+    display: grid;
+    gap: var(--space-2xs);
+    font-size: var(--step--1);
+  }
+
+  .shelf__meta dt {
+    color: var(--color-text-muted);
+  }
+
+  .shelf__open {
+    justify-self: start;
+    margin-top: var(--space-xs);
+    padding-block: var(--space-2xs);
+    font-weight: var(--weight-medium);
+  }
+
+  @media (min-width: 64rem) {
+    .shelf__inner {
+      /* Sağdaki rakım göstergesine yer bırakır. */
+      padding-inline-end: calc(var(--gutter) + 6rem);
+    }
+
+    .shelf__group {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+  }
+</style>

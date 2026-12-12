@@ -1,0 +1,102 @@
+[
+  {
+    "id": "fssc-22000",
+    "name": "FSSC 22000",
+    "fullName": "Gıda Güvenliği Sistem Sertifikasyonu",
+    "group": "gida-guvenligi",
+    "order": 1,
+    "summary": "Kaynaktan dolum hattına kadar gıda güvenliğinin uluslararası bir şemaya göre yönetildiğini gösterir.",
+    "issuer": "IQR International Certification Services",
+    "scope": "Doğal kaynak suyunun işlenmesi (filtrasyon, ozonlama) ve dolumu (PET şişe, polikarbonat şişe, cam damacana)",
+    "certificateNo": "FSSC/5788",
+    "issuedAt": "2026-07-02",
+    "validUntil": "2028-06-26",
+    "thumbnail": "/belgeler/fssc-22000-thumb.webp",
+    "document": "/belgeler/fssc-22000.pdf"
+  },
+  {
+    "id": "haccp",
+    "name": "HACCP",
+    "fullName": "Tehlike Analizi ve Kritik Kontrol Noktaları",
+    "group": "gida-guvenligi",
+    "order": 2,
+    "summary": "Üretimdeki olası tehlikelerin önceden belirlenip kritik noktalarda kontrol altında tutulmasını sağlar."
+  },
+  {
+    "id": "iso-9001",
+    "name": "ISO 9001",
+    "fullName": "Kalite Yönetim Sistemi",
+    "group": "yonetim-sistemleri",
+    "order": 3,
+    "summary": "Süreçlerin tutarlı biçimde yönetildiğini ve sürekli iyileştirildiğini gösterir."
+  },
+  {
+    "id": "iso-14001",
+    "name": "ISO 14001",
+    "fullName": "Çevre Yönetim Sistemi",
+    "group": "yonetim-sistemleri",
+    "order": 4,
+    "summary": "Üretimin çevresel etkilerinin sistemli biçimde izlenip azaltıldığını gösterir."
+  },
+  {
+    "id": "iso-45001",
+    "name": "ISO 45001",
+    "fullName": "İş Sağlığı ve Güvenliği Yönetim Sistemi",
+    "group": "yonetim-sistemleri",
+    "order": 5,
+    "summary": "Çalışanların sağlığı ve güvenliği için risklerin yönetildiğini gösterir."
+  },
+  {
+    "id": "sedex",
+    "name": "SEDEX",
+    "fullName": "Etik Ticaret",
+    "group": "etik-cevre",
+    "order": 6,
+    "summary": "Çalışma koşulları ve etik ticaret uygulamalarının paylaşılabilir biçimde denetlendiğini gösterir."
+  },
+  {
+    "id": "sifir-atik",
+    "name": "Sıfır Atık Belgesi",
+    "group": "etik-cevre",
+    "order": 7,
+    "summary": "Fabrikada atıkların kaynağında ayrıştırılıp geri kazanıma kazandırıldığını gösterir.",
+    "issuer": "T.C. Çevre, Şehircilik ve İklim Değişikliği Bakanlığı"
+  },
+  {
+    "id": "uretim-ruhsati",
+    "name": "Üretim Ruhsatı",
+    "group": "yasal-urun",
+    "order": 8,
+    "summary": "Doğal kaynak suyunun yasal izinle üretildiğini gösterir.",
+    "fullName": "Kaynak Suyu Üretim İzin Belgesi",
+    "issuer": "T.C. Aydın Valiliği Halk Sağlığı Müdürlüğü",
+    "certificateNo": "KS.09.25",
+    "issuedAt": "2015-06-22",
+    "thumbnail": "/belgeler/uretim-ruhsati-thumb.webp",
+    "document": "/belgeler/uretim-ruhsati.webp"
+  },
+  {
+    "id": "analiz-sertifikasi",
+    "name": "Analiz Sertifikası",
+    "group": "yasal-urun",
+    "order": 9,
+    "summary": "Suyun laboratuvar analizleriyle belgelenmiş içerik değerlerini gösterir.",
+    "fullName": "Kaynak Suyu Üretim İznine Esas Analiz Sertifikası",
+    "issuer": "T.C. Aydın Valiliği Halk Sağlığı Müdürlüğü",
+    "issuedAt": "2015-06-19",
+    "thumbnail": "/belgeler/analiz-sertifikasi-thumb.webp",
+    "document": "/belgeler/analiz-sertifikasi.webp"
+  },
+  {
+    "id": "marka-tescil",
+    "name": "Marka Tescil Belgesi",
+    "group": "yasal-urun",
+    "order": 10,
+    "summary": "AKDORUK markasının tescilli olduğunu gösterir.",
+    "issuer": "Türk Patent Enstitüsü",
+    "certificateNo": "2013 49927",
+    "issuedAt": "2014-09-10",
+    "thumbnail": "/belgeler/marka-tescil-thumb.webp",
+    "document": "/belgeler/marka-tescil.webp"
+  }
+]

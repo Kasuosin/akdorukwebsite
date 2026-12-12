@@ -1,0 +1,197 @@
+---
+/**
+ * Bölüm 5: Ürün ailesi.
+ * Hikâye 0 metrede tamamlandı; bu bölüm açık zeminde, sakin bir katalog olarak durur.
+ * Veriler `products` koleksiyonundan gelir. Sabitleme ve kaydırma animasyonu yoktur.
+ *
+ * Masaüstü: dört ürün tek sırada. Mobil: yatay kaydırılan, yakalamalı (scroll-snap) bir sıra;
+ * bir sonraki ürün kenardan görünür, sıra klavyeyle de kaydırılabilir.
+ *
+ * Görseller: ürün verisinde `image` varsa gerçek fotoğraf, yoksa kodla üretilmiş silüet.
+ * Bağlantılar: ürünün sayfası (src/pages/urunler/<slug>.astro) oluşturulduğunda kart
+ * kendiliğinden o sayfaya bağlanır.
+ */
+import { getCollection } from 'astro:content';
+import SceneVisual from '@/components/visuals/SceneVisual.astro';
+import ProductVisual from '@/components/visuals/ProductVisual.astro';
+import { linkIfExists, pageExists } from '@/lib/pages';
+import { joinList } from '@/lib/format';
+
+const products = (await getCollection('products')).sort((a, b) => a.data.order - b.data.order);
+
+// Ürün sayfaları tek bir dinamik şablondan (src/pages/urunler/[slug].astro) ya da tek tek oluşturulabilir.
+const hasProductTemplate = pageExists('/urunler/[slug]');
+const pageFor = (slug: string) =>
+  hasProductTemplate ? `/urunler/${slug}` : linkIfExists(`/urunler/${slug}`);
+
+---
+
+<section class="family" data-family aria-labelledby="family-title">
+  <div class="container family__inner">
+    <header class="family__head">
+      <h2 id="family-title">Dört biçimde AKDORUK.</h2>
+      <p class="text-lead text-muted">Cam şişeden 19 litrelik damacanaya.</p>
+    </header>
+
+    <div class="family__rail" role="region" aria-labelledby="family-title" tabindex="0">
+      <ul class="family__list">
+        {
+          products.map(({ data }) => {
+            const href = pageFor(data.slug);
+            return (
+              <li class="family__item">
+                <article class:list={['family__card', { 'family__card--link': href }]}>
+                  <SceneVisual src={data.image} alt={data.image ? data.name : ''} ratio="4 / 5" class="family__visual">
+                    <ProductVisual kind={data.slug} />
+                  </SceneVisual>
+                  <h3 class="family__name">{href ? <a href={href}>{data.name}</a> : data.name}</h3>
+                  <p class="family__volumes">{joinList(data.volumes)}</p>
+                  <p class="family__summary">{data.summary}</p>
+                  <p class="family__material text-small">{data.material}</p>
+                </article>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .family {
+    background: var(--color-bg);
+    padding-block: var(--space-3xl);
+  }
+
+  .family__head h2 {
+    font-size: var(--step-4);
+  }
+
+  .family__head .text-lead {
+    margin-top: var(--space-s);
+  }
+
+  .family__rail {
+    margin-top: var(--space-2xl);
+  }
+
+  .family__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-l);
+  }
+
+  .family__item {
+    max-width: none;
+  }
+
+  .family__card {
+    position: relative;
+    display: grid;
+    gap: var(--space-2xs);
+  }
+
+  .family :global(.family__visual) {
+    margin-bottom: var(--space-s);
+    background: var(--p-isik);
+    border: var(--border-hairline);
+  }
+
+  .family :global(.family__visual > svg) {
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+
+  .family__name {
+    font-size: var(--step-2);
+    font-weight: var(--weight-regular);
+  }
+
+  .family__name a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Bağlantı tüm kartı kaplar; odak halkası kartın çevresinde görünür. */
+  .family__name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .family__name a:focus-visible {
+    outline: none;
+  }
+
+  .family__card--link:has(a:focus-visible) {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 6px;
+    border-radius: var(--radius-s);
+  }
+
+  .family__card--link:hover :global(.family__visual > svg),
+  .family__card--link:has(a:focus-visible) :global(.family__visual > svg) {
+    transform: translateY(-6px);
+  }
+
+  .family__volumes {
+    color: var(--color-heading);
+    font-weight: var(--weight-medium);
+  }
+
+  .family__summary {
+    color: var(--color-text-muted);
+    max-width: 30ch;
+  }
+
+  .family__material {
+    margin-top: var(--space-2xs);
+    color: var(--color-text-muted);
+  }
+
+  /* ── Mobil ve tablet: yatay, yakalamalı sıra ───────────── */
+  @media (max-width: 63.999rem) {
+    .family__rail {
+      /* Sıra kabın kenarlarına kadar uzanır; ilk kart hizada başlar. */
+      margin-inline: calc(var(--gutter) * -1);
+      padding-inline: var(--gutter);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+
+    .family__rail::-webkit-scrollbar {
+      display: none;
+    }
+
+    .family__rail:focus-visible {
+      outline-offset: -2px;
+    }
+
+    .family__list {
+      grid-auto-flow: column;
+      grid-auto-columns: min(78%, 20rem);
+      padding-bottom: var(--space-2xs);
+    }
+
+    .family__item {
+      scroll-snap-align: start;
+    }
+  }
+
+  /* ── Masaüstü: tek sıra, dört ürün ─────────────────────── */
+  @media (min-width: 64rem) {
+    .family__inner {
+      /* Sağdaki rakım göstergesine yer bırakır. */
+      padding-inline-end: calc(var(--gutter) + 6rem);
+    }
+
+    .family__list {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-xl) var(--space-l);
+    }
+  }
+</style>
